@@ -247,6 +247,12 @@ const MINE=[
 {id:'masq',name:'Masquerade (the "like Sleep No More" show)',tags:['Immersive theater','Midtown','$170–300'],
  body:'<p>Most likely what your friend meant. Sleep No More closed, and its producers\' next show, <b>Life and Trust</b>, closed in April 2025. <b>Masquerade</b> is a walk-through, masked, immersive <i>Phantom of the Opera</i>. You move through a building and the scenes happen around you. It runs 2 hours with no intermission, ages 13+, and you get a secret password by email the day before.</p><ul><li>Face value $170–300. TodayTix standby is about $178.</li><li>Entry slots are staggered, for example Dec 29 at 7:15 and 8:15pm. Weekends add ~1:15pm.</li><li>Late-Dec resale "from" prices are running $500+, so book early or use standby.</li></ul><p class="note">Other options: <b>The Death of Rasputin</b> (similar walk-through, with dialogue) and Punchdrunk\'s small <b>Viola\'s Room</b>. Check that they are still running.</p>',
  fit:(i,s,d)=>s==='ev'?'Evening entries':(s==='pm'&&(d===0||d===6))?'~1:15pm entry':''},
+{id:'jit',name:'Just in Time',nf:1,tags:['Broadway musical','Circle in the Square, 235 W 50th','from ~$144'],
+ body:'<p>The Bobby Darin musical at Circle in the Square, staged in the round.</p><ul><li><b>Holiday-week shows listed:</b> Sat Dec 26 at 2pm, Tue Dec 29 at 8pm, Wed Dec 30 at 2pm. Most weeks run evenings Tue–Sat plus Wed, Sat and Sun matinees.</li><li><b>Price:</b> Broadway.com shows Dec 26–30 from about $184; weekday dates earlier in December started around $144.</li></ul><p class="note">I didn\'t find a rush or lottery for this one. Check the official site or the TodayTix app before paying full price.</p>',
+ fit:(i,s,d)=>d===1?'Usually dark':s==='af'?((d===3||d===6||d===0||d===4)?'Matinee 1–3pm':''):s==='di'?(d===0?'':'Evening show 7–8pm'):''},
+{id:'bom',name:'The Book of Mormon',nf:1,tags:['Broadway musical','Eugene O\'Neill Theatre, 230 W 49th','from $15 lottery'],
+ body:'<p>The long-running comedy musical. About 2 hours 30 minutes with one intermission.</p><ul><li><b>$15 lottery (best deal):</b> for its 15th year on Broadway, drawings are held on the 15th of each month for the next month\'s shows. The <b>Dec 15 drawing covers January</b>, so Jan 1–4 is in play. Check that it\'s still running.</li><li><b>Day-of rush on TodayTix:</b> about $49–53, opens 9am, 2 per person.</li><li><b>Regular lottery:</b> about $49, enter by 9:30am the day before.</li><li><b>Standing room:</b> about $40, only when sold out. The box office sells fee-free.</li></ul><p class="note">Showtimes: evenings most nights plus weekend and Wednesday matinees. Confirm the holiday-week schedule on the official site.</p>',
+ fit:(i,s,d)=>d===1?'Usually dark':s==='af'?((d===3||d===6||d===0)?'Matinee ~2pm':''):s==='di'?'Evening show 7–8pm':''},
 {id:'oma',name:'Omakase under $50',tags:['Sushi','Manhattan','$38–49'],
  body:'<ul><li><b>Uka Omakase</b>: $38, 10 courses at lunch (2026 guide)</li><li><b>Sushi W</b> (UWS): $38 lunch set, 10 pieces + 2 hand rolls. Dinner starts ~$53, 1-hour seating.</li><li><b>DOMODOMO</b>: $49 omakase with hand roll</li></ul><p class="note">Sub-$50 prices are almost all lunch. Book a weekday lunch, since many counters close or change menus on Jan 1.</p>',
  fit:(i,s,d,x)=>x==='ny'?'Many closed':s==='am'?'Lunch omakase':''},
@@ -346,7 +352,7 @@ N('runnerup','Runner Up','bk','food',[D],'Park Slope · 7 Av F','Bib · $$','Sea
 N('vato','Vato','bk','food',[C,D],'Park Slope · 7 Av F','Michelin Recommended','Daytime Mexican tortilleria from the Corima team. Could be upgraded at this year\'s awards.','brunch')
 ];
 const GROUPS=[['home','Near home: Michelin Bibs'],['near','Near home: not Michelin'],['cafe','Cafés and bakeries'],['bar','Bars'],['up','Up the F: Bibs'],['bk','Down the F: Brooklyn'],['star','Michelin stars, for a treat']];
-const OLDCATS={rice:[D],dim:[C,D],mhe:['Show or museum'],masq:['Show or museum'],oma:[D],oys:[DR],bp:['A walk'],cc:['A walk'],hs:['A walk'],chel:['A walk'],grd:['Something else'],rock:['A walk'],gct:['A walk','Show or museum'],ferry:['A walk'],nyeR:['Something else']};
+const OLDCATS={rice:[D],dim:[C,D],mhe:['Show or museum'],masq:['Show or museum'],jit:['Show or museum'],bom:['Show or museum'],oma:[D],oys:[DR],bp:['A walk'],cc:['A walk'],hs:['A walk'],chel:['A walk'],grd:['Something else'],rock:['A walk'],gct:['A walk','Show or museum'],ferry:['A walk'],nyeR:['Something else']};
 const catsOf=a=>a.cats||OLDCATS[a.id]||(a.cus?['A walk','Something else']:['Something else']);
 
 const SRC=[
@@ -359,6 +365,10 @@ const SRC=[
 ['Maybe Happy Ending discounts, rush & standing room','https://bestbroadwaymusicals.com/shows/maybe_happy_ending_musical_on_broadway/'],
 ['Maybe Happy Ending, CityPass','https://broadway.citypass.com/new-york/performing-arts-theater/broadway-maybehappy'],
 ['Maybe Happy Ending, New York Theatre Guide','https://www.newyorktheatreguide.com/show/41018-maybe-happy-ending-on-broadway'],
+['Just in Time, Broadway.com','https://www.broadway.com/shows/just-in-time/'],
+['The Book of Mormon tickets (official)','https://bookofmormonbroadway.com/tickets'],
+['Book of Mormon $15 lottery, TheaterMania','https://www.theatermania.com/news/the-book-of-mormon-to-offer-15-lottery-tickets-for-15th-year-on-broadway_1816780/'],
+['Book of Mormon rush and lottery, Best Broadway Musicals','https://bestbroadwaymusicals.com/shows/the_book_of_mormon_the_musical_on_broadway/'],
 ['Masquerade, TodayTix','https://www.todaytix.com/nyc/shows/44745-masquerade'],
 ['Masquerade, Broadway.com','https://www.broadway.com/shows/masquerade/'],
 ['Life and Trust (closed), TodayTix','https://www.todaytix.com/nyc/shows/41369-life-and-trust'],
@@ -370,7 +380,7 @@ const SRC=[
 ['Time Out: oyster happy hours','https://www.timeout.com/newyork/restaurants/best-spots-for-oyster-happy-hour-in-nyc'],
 ['Holiday calendar 2026 (Bryant Park, Radio City dates)','https://yourvippass.com/christmas-in-new-york-city-2026-holiday-calendar/'],
 ['NYC holiday guide 2026','https://www.aboutandout.com/p/the-nyc-holiday-guide-2026']];
-const KIND={rice:'food',dim:'food',oma:'food',oys:'food',mhe:'show',masq:'show',bp:'market',cc:'market',hs:'market',chel:'market'};
+const KIND={jit:'show',bom:'show',rice:'food',dim:'food',oma:'food',oys:'food',mhe:'show',masq:'show',bp:'market',cc:'market',hs:'market',chel:'market'};
 const kind=a=>a.kind||(a.cus?'market':KIND[a.id]||'sight');
 const ICON={
 market:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M8 24l6-12h36l6 12"/><path d="M8 24c0 4 3 6 6 6s6-2 6-6c0 4 3 6 6 6s6-2 6-6c0 4 3 6 6 6s6-2 6-6c0 4 3 6 6 6s6-2 6-6"/><path d="M12 30v22h40V30"/><rect x="26" y="38" width="12" height="14"/></svg>',
@@ -384,7 +394,7 @@ const rebuild=()=>{const c=CUS.map(x=>({id:x.id,name:x.name,tags:[x.where||'Your
 const flag=i=>i===5?'nye':i===6?'ny':'';
 const OLDS={bf:'am',lu:'am',af:'pm',di:'ev',dr:'ev'};
 const hint=(a,i,s)=>{const d=DAYS[i][2],x=flag(i);
- if(a.grp||a.cus)return a.fit(i,s,d,x);
+ if(a.grp||a.cus||a.nf)return a.fit(i,s,d,x);
  const kd=kind(a);
  if(s==='bf'&&kd==='food'&&a.id!=='dim')return '';
  if(s==='dr'&&kd==='food')return '';
