@@ -253,6 +253,9 @@ const MINE=[
 {id:'bom',name:'The Book of Mormon',nf:1,tags:['Broadway musical','Eugene O\'Neill Theatre, 230 W 49th','from $15 lottery'],
  body:'<p>The long-running comedy musical. About 2 hours 30 minutes with one intermission.</p><ul><li><b>$15 lottery (best deal):</b> for its 15th year on Broadway, drawings are held on the 15th of each month for the next month\'s shows. The <b>Dec 15 drawing covers January</b>, so Jan 1–4 is in play. Check that it\'s still running.</li><li><b>Day-of rush on TodayTix:</b> about $49–53, opens 9am, 2 per person.</li><li><b>Regular lottery:</b> about $49, enter by 9:30am the day before.</li><li><b>Standing room:</b> about $40, only when sold out. The box office sells fee-free.</li></ul><p class="note">Showtimes: evenings most nights plus weekend and Wednesday matinees. Confirm the holiday-week schedule on the official site.</p>',
  fit:(i,s,d)=>d===1?'Usually dark':s==='af'?((d===3||d===6||d===0)?'Matinee ~2pm':''):s==='di'?'Evening show 7–8pm':''},
+{id:'rouge',name:'Nutcracker Rouge',nf:1,tags:['Burlesque Nutcracker by Company XIV','Théâtre XIV, 383 Troutman St, Bushwick','from ~$40'],
+ body:'<p>Company XIV\'s holiday show: a sexy, opera-meets-burlesque take on the Nutcracker, with cocktails. <b>21+ only</b>, bring ID.</p><ul><li><b>Run:</b> Nov 12, 2026 to Jan 30, 2027, so it covers your whole trip.</li><li><b>Showtimes:</b> listings say around 8pm, with Sunday around 6pm. One source says Tue–Sun in December. Confirm on companyxiv.com.</li><li><b>Price:</b> resale and app listings start around $39–42. Full price on TDF runs $115–719 depending on seats.</li><li><b>Getting there:</b> Bushwick, Brooklyn, about 30–40 minutes from Two Bridges. Not on the F.</li></ul>',
+ fit:(i,s,d)=>d===1?'Usually dark':s==='di'||s==='dr'?(d===0?'Show ~6pm':'Show ~8pm'):''},
 {id:'oma',name:'Omakase under $50',tags:['Sushi','Manhattan','$38–49'],
  body:'<ul><li><b>Uka Omakase</b>: $38, 10 courses at lunch (2026 guide)</li><li><b>Sushi W</b> (UWS): $38 lunch set, 10 pieces + 2 hand rolls. Dinner starts ~$53, 1-hour seating.</li><li><b>DOMODOMO</b>: $49 omakase with hand roll</li></ul><p class="note">Sub-$50 prices are almost all lunch. Book a weekday lunch, since many counters close or change menus on Jan 1.</p>',
  fit:(i,s,d,x)=>x==='ny'?'Many closed':s==='am'?'Lunch omakase':''},
@@ -352,7 +355,7 @@ N('runnerup','Runner Up','bk','food',[D],'Park Slope · 7 Av F','Bib · $$','Sea
 N('vato','Vato','bk','food',[C,D],'Park Slope · 7 Av F','Michelin Recommended','Daytime Mexican tortilleria from the Corima team. Could be upgraded at this year\'s awards.','brunch')
 ];
 const GROUPS=[['home','Near home: Michelin Bibs'],['near','Near home: not Michelin'],['cafe','Cafés and bakeries'],['bar','Bars'],['up','Up the F: Bibs'],['bk','Down the F: Brooklyn'],['star','Michelin stars, for a treat']];
-const OLDCATS={rice:[D],dim:[C,D],mhe:['Show or museum'],masq:['Show or museum'],jit:['Show or museum'],bom:['Show or museum'],oma:[D],oys:[DR],bp:['A walk'],cc:['A walk'],hs:['A walk'],chel:['A walk'],grd:['Something else'],rock:['A walk'],gct:['A walk','Show or museum'],ferry:['A walk'],nyeR:['Something else']};
+const OLDCATS={rice:[D],dim:[C,D],mhe:['Show or museum'],masq:['Show or museum'],jit:['Show or museum'],rouge:['Show or museum','Drinks'],bom:['Show or museum'],oma:[D],oys:[DR],bp:['A walk'],cc:['A walk'],hs:['A walk'],chel:['A walk'],grd:['Something else'],rock:['A walk'],gct:['A walk','Show or museum'],ferry:['A walk'],nyeR:['Something else']};
 const catsOf=a=>a.cats||OLDCATS[a.id]||(a.cus?['A walk','Something else']:['Something else']);
 
 const SRC=[
@@ -369,6 +372,9 @@ const SRC=[
 ['The Book of Mormon tickets (official)','https://bookofmormonbroadway.com/tickets'],
 ['Book of Mormon $15 lottery, TheaterMania','https://www.theatermania.com/news/the-book-of-mormon-to-offer-15-lottery-tickets-for-15th-year-on-broadway_1816780/'],
 ['Book of Mormon rush and lottery, Best Broadway Musicals','https://bestbroadwaymusicals.com/shows/the_book_of_mormon_the_musical_on_broadway/'],
+['Nutcracker Rouge, Company XIV (official)','https://companyxiv.com/'],
+['Nutcracker Rouge, TDF','https://www.tdf.org/shows/8450/nutcracker-rouge/'],
+['Nutcracker Rouge, TodayTix','https://www.todaytix.com/nyc/shows/26672-nutcracker-rouge-by-company-xiv'],
 ['Masquerade, TodayTix','https://www.todaytix.com/nyc/shows/44745-masquerade'],
 ['Masquerade, Broadway.com','https://www.broadway.com/shows/masquerade/'],
 ['Life and Trust (closed), TodayTix','https://www.todaytix.com/nyc/shows/41369-life-and-trust'],
@@ -380,7 +386,7 @@ const SRC=[
 ['Time Out: oyster happy hours','https://www.timeout.com/newyork/restaurants/best-spots-for-oyster-happy-hour-in-nyc'],
 ['Holiday calendar 2026 (Bryant Park, Radio City dates)','https://yourvippass.com/christmas-in-new-york-city-2026-holiday-calendar/'],
 ['NYC holiday guide 2026','https://www.aboutandout.com/p/the-nyc-holiday-guide-2026']];
-const KIND={jit:'show',bom:'show',rice:'food',dim:'food',oma:'food',oys:'food',mhe:'show',masq:'show',bp:'market',cc:'market',hs:'market',chel:'market'};
+const KIND={rouge:'show',jit:'show',bom:'show',rice:'food',dim:'food',oma:'food',oys:'food',mhe:'show',masq:'show',bp:'market',cc:'market',hs:'market',chel:'market'};
 const kind=a=>a.kind||(a.cus?'market':KIND[a.id]||'sight');
 const ICON={
 market:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M8 24l6-12h36l6 12"/><path d="M8 24c0 4 3 6 6 6s6-2 6-6c0 4 3 6 6 6s6-2 6-6c0 4 3 6 6 6s6-2 6-6c0 4 3 6 6 6s6-2 6-6"/><path d="M12 30v22h40V30"/><rect x="26" y="38" width="12" height="14"/></svg>',
