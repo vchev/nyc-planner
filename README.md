@@ -21,7 +21,7 @@ About 15 minutes, once.
 
 1. Click **Deploy** > **New deployment**. Click the gear next to "Select type" and choose **Web app**.
 2. Set **Execute as** to **Me**, and set **Who has access** to **Anyone**. That second setting is what lets friends book without signing in.
-3. Click **Deploy**. Google asks you to authorize. Choose your account, then **Advanced** > **Go to NYC planner** > **Allow**. It needs permission to send email as you, for the notifications.
+3. Click **Deploy**. Google asks you to authorize. Choose your account, then **Advanced** > **Go to NYC planner** > **Allow**. It needs permission to send email from your Gmail, for the notifications.
 4. Copy the **Web app URL**. It ends in `/exec`.
 
 ## 3. Connect the page
