@@ -463,10 +463,16 @@ async function refresh(){if(refreshing||API.startsWith('PASTE'))return;refreshin
   sync('Live',true);
  }catch(e){sync('Offline, retrying')}
  refreshing=false;render()}
-async function tryOwner(k){try{const j=await api({action:'admin_state',key:k});if(j.ok){KEY=k;try{localStorage.setItem('nyckey',k)}catch(e){}realOwner=owner=true;return true}}catch(e){}return false}
-function ownerPrompt(){openSheet(`<h2 id="sh-t">Owner sign-in</h2><p class="note">Enter the password you set as ADMIN_KEY. This device remembers it.</p><form id="kform" class="list"><label class="field"><span>Password</span><input id="k-in" type="password" autocomplete="current-password" required></label><button class="cta" type="submit">Unlock</button></form>`)}
+let ownerErr='';
+async function tryOwner(k){k=String(k||'').trim();ownerErr='';
+ try{const j=await api({action:'admin_state',key:k});
+  if(j.ok){KEY=k;try{localStorage.setItem('nyckey',k)}catch(e){}realOwner=owner=true;return true}
+  ownerErr=j.error==='not allowed'?'The backend says that password doesn\'t match ADMIN_KEY (it must be 6+ characters, and the property name must be exactly ADMIN_KEY).':'The backend answered with an error: '+String(j.error||'unknown');
+ }catch(e){ownerErr='Could not reach your backend to check the password ('+String(e&&e.message||e)+'). Check that the deployment is set to "Who has access: Anyone".'}
+ return false}
+function ownerPrompt(){openSheet(`<h2 id="sh-t">Owner sign-in</h2><p class="note">Enter the password you set as ADMIN_KEY. This device remembers it.</p><form id="kform" class="list"><label class="field"><span>Password</span><input id="k-in" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required></label><p class="note" id="k-err" hidden style="color:var(--acci)"></p><button class="cta" type="submit">Unlock</button></form>`)}
 document.addEventListener('submit',async e=>{if(e.target.id!=='kform')return;e.preventDefault();
- if(await tryOwner($('k-in').value)){closeSheet();history.replaceState(null,'',location.pathname);await refresh();setTab('req')}else toast('That password did not work')});
+ if(await tryOwner($('k-in').value)){closeSheet();history.replaceState(null,'',location.pathname);await refresh();setTab('req')}else{const m=$('k-err');if(m){m.textContent=ownerErr;m.hidden=false}}});
 (async()=>{
  if(API.startsWith('PASTE')){sync('Not connected');setRO('This planner is not connected to its backend yet (README step 3).');render();return}
  let k='';try{k=localStorage.getItem('nyckey')||''}catch(e){}
