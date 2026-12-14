@@ -51,6 +51,7 @@ Replace `PASTE_YOUR_WEB_APP_URL_HERE` with your Web app URL and keep the quotes.
 ## Good to know
 
 - **Who sees what:** anyone with the link sees open and taken times and your idea list. They never see other people's names, notes or emails. Only you, with the password, can see who booked or change anything.
+- **Time blocks:** each day has Breakfast (8–11am), Lunch (11:30–2), Afternoon (2–5:30), Dinner (6–9pm) and Late / drinks (9pm–late). Friends can book one block or a connected stretch, like lunch through afternoon.
 - **Changing the backend later:** if you edit `Code.gs`, use **Deploy** > **Manage deployments** > edit (pencil) > **New version**. That keeps the same URL.
 - **Email limit:** Google lets a free account send about 100 emails a day, which is plenty here.
 - **Starting fresh:** in Apps Script, go to **Project Settings** > **Script properties** and delete the `item:` entries.

@@ -43,6 +43,16 @@ h2{font-size:22px;line-height:1.2;margin:34px 0 14px;font-weight:700;letter-spac
 .time:disabled{opacity:.45;cursor:default;text-decoration:line-through}
 .seg{display:inline-grid;grid-template-columns:1fr 1fr;margin-top:20px;border:1px solid var(--line);border-radius:99px;padding:4px;gap:4px;max-width:100%}.seg button{border:0;background:none;min-height:44px;padding:0 16px;border-radius:99px;font-weight:600;font-size:15px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .letter p{margin:0 0 10px}.letter p:last-child{margin:0}
+.timeline{display:grid;gap:0;margin-top:4px}
+.trow{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:10px;align-items:stretch}
+.tt{font-size:13px;color:var(--mute);padding-top:14px;text-align:right}
+.blk{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:56px;margin:3px 0;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer;text-align:left}
+.blk b{font-size:16px}.blk small{font-size:13px;color:var(--ok);font-weight:600}
+.blk:disabled{cursor:default;background:var(--soft);border-style:dashed}.blk:disabled b{color:var(--mute);font-weight:500}.blk:disabled small{color:var(--mute);font-weight:400}
+.blk.on{background:var(--acc);border-color:var(--acc);color:#fff;margin:0;border-radius:0}.blk.on small{color:#fff}
+.blk.on.first{border-radius:12px 12px 0 0;margin-top:3px}.blk.on.last{border-radius:0 0 12px 12px;margin-bottom:3px}.blk.on.first.last{border-radius:12px}
+.blk.on:not(.last){border-bottom-color:#ffffff55}
+.welcome{margin:6px 0 0;font-weight:600;color:var(--acci);font-size:15px}
 .hintline{color:var(--mute);font-size:14px;margin:10px 0 0}
 .tiles{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:99px;background:var(--bg);cursor:pointer;font-weight:600;font-size:15px}
@@ -145,7 +155,10 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 
 <h2>When?</h2>
 <div class="rail" id="dates" role="group" aria-label="Day"></div>
-<div class="times" id="times" role="group" aria-label="Time of day"></div>
+<p class="welcome" id="longok">Long hangs are welcome. Tap a start and an end to book a longer stretch.</p>
+<div class="tiles" id="presets" style="margin:12px 0"></div>
+<div class="timeline" id="times" role="group" aria-label="Time of day"></div>
+<p class="hintline" id="stretch" hidden>Make it longer? Tap another time to stretch it.</p>
 <p class="hintline" id="timehint">Pick a day to see open times.</p>
 
 <div id="hangbits">
@@ -164,6 +177,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 <h2>A few details</h2>
 <label class="field"><span>Your name</span><input id="f-who" maxlength="40" autocomplete="given-name" placeholder="e.g. Wy Ming"></label>
 <label class="field"><span>Your email (optional, to get her answer by email)</span><input id="f-email" type="email" maxlength="120" autocomplete="email" placeholder="you@example.com"></label>
+<label class="field" id="f-time-w"><span>Exact time (optional)</span><input id="f-time" maxlength="40" placeholder="e.g. 12:30 to 4ish"></label>
 <label class="field" id="f-what-w"><span id="f-what-l">What's the plan? (optional)</span><input id="f-what" maxlength="80" placeholder="e.g. Dinner at my parents' place"></label>
 <label class="field"><span>Anything else? (optional)</span><textarea id="f-note" maxlength="300" placeholder="Address, time, who else is coming"></textarea></label>
 
@@ -209,12 +223,15 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 const DAYS=[[26,'Dec',6],[27,'Dec',0],[28,'Dec',1],[29,'Dec',2],[30,'Dec',3],[31,'Dec',4,"New Year's Eve"],[1,'Jan',5,"New Year's Day"],[2,'Jan',6],[3,'Jan',0],[4,'Jan',1]];
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const DOWL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-const SLOTS=[['am','Morning / lunch'],['pm','Afternoon'],['ev','Evening']];
-const SHORT={am:'Morning',pm:'Afternoon',ev:'Evening'};
-const SUBT={am:'Brunch or lunch',pm:'2–5pm-ish',ev:'Dinner and after'};
+const SLOTS=[['bf','Breakfast'],['lu','Lunch'],['af','Afternoon'],['di','Dinner'],['dr','Late / drinks']];
+const SHORT={bf:'Breakfast',lu:'Lunch',af:'Afternoon',di:'Dinner',dr:'Drinks'};
+const RANGE={bf:'8–11am',lu:'11:30–2',af:'2–5:30',di:'6–9pm',dr:'9pm–late'};
+const PRESETS=[['Lunch → afternoon hang',1,2],['Dinner + drinks',3,4]];
+const LEGACY={am:'lu',pm:'af',ev:'di'};
+const normK=k=>{k=String(k||'');const s=k.slice(1);return LEGACY[s]?k[0]+LEGACY[s]:k};
 const SL=Object.fromEntries(SLOTS);
 const wk=d=>d>=1&&d<=5;
-const DEF=k=>(k==='9am'||k==='9pm')?'busy':'free';
+const DEF=k=>/^9(bf|lu|af|dr)$/.test(k)?'busy':'free';
 const MINE=[
 {id:'rice',name:'Rice Thief',tags:['Korean','Long Island City, Queens','$$'],
  body:'<p>Korean spot known for raw soy- and chili-marinated seafood (ganjang gejang, the dish nicknamed "rice thief"). 39-37 30th St, LIC, near 39 Av on the N/W, one stop out of Manhattan. (917) 832-7108.</p><ul><li><b>Closed Mondays</b> (Dec 28 and Jan 4)</li><li>Tue–Thu 5–10pm</li><li>Fri 12–10pm</li><li>Sat–Sun 11:30am–10pm</li></ul><p class="note">From Yelp, updated July 2026. Other listings show a 3:15–4:45pm weekend break and later Friday close. Call about Dec 31 and Jan 1. Their East Village spot is now Sinsa.</p>',
@@ -250,15 +267,15 @@ const HOL=[
 ];
 /* Ideas from Vanessa's Michelin research (Dec 2026), within ~30 min of Two Bridges. */
 const TIMES={
- meal:s=>s==='am'?'Lunch':s==='ev'?'Dinner':'',
- dinner:s=>s==='ev'?'Dinner':'',
- brunch:s=>s==='am'?'Brunch':s==='pm'?'Late lunch':'',
- cafe:s=>s==='am'?'Morning coffee':s==='pm'?'Afternoon':'',
- bar:s=>s==='ev'?'Evening':'',
- allday:s=>'Open',
- una:(s,d)=>s==='ev'&&(d===4||d===5||d===6)?'Thu–Sat dinner':'',
- goto:(s,d)=>s==='ev'?(d===1?'Evening':'$12 martinis 5–6pm'):'',
- hh:s=>s==='pm'?'$1 oysters till 7pm':s==='ev'?'$1 oysters till 7pm':''
+ meal:s=>s==='lu'?'Lunch':s==='di'?'Dinner':'',
+ dinner:s=>s==='di'?'Dinner':'',
+ brunch:s=>s==='bf'||s==='lu'?'Brunch':s==='af'?'Late lunch':'',
+ cafe:s=>s==='bf'?'Morning coffee':s==='af'?'Afternoon coffee':'',
+ bar:s=>s==='dr'?'Drinks':'',
+ allday:s=>s==='dr'?'':'Open',
+ una:(s,d)=>s==='di'&&(d===4||d===5||d===6)?'Thu–Sat dinner':'',
+ goto:(s,d)=>s==='di'?(d===1?'':'$12 martinis 5–6pm'):s==='dr'?'Cocktails':'',
+ hh:s=>s==='af'||s==='di'?'$1 oysters till 7pm':s==='dr'?'Natural wine':''
 };
 const N=(id,name,grp,kind,cats,area,price,why,t)=>({id,name,grp,kind,cats,area,tags:[area,price],why,
  fit:(i,s,d,x)=>{const h=TIMES[t](s,d);return h&&x?h+' · check holiday hours':h}});
@@ -365,12 +382,25 @@ cafe:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3
 let CUS=[],ALL=[],byId={};
 const rebuild=()=>{const c=CUS.map(x=>({id:x.id,name:x.name,tags:[x.where||'Your find',x.when||'Check dates'],why:x.why||'',cus:1,fit:()=>x.when||'Your find'}));ALL=[...MINE,...NEW,...HOL,...c];byId=Object.fromEntries(ALL.map(a=>[a.id,a]))};rebuild();
 const flag=i=>i===5?'nye':i===6?'ny':'';
-const hint=(a,i,s)=>a.fit(i,s,DAYS[i][2],flag(i));
+const OLDS={bf:'am',lu:'am',af:'pm',di:'ev',dr:'ev'};
+const hint=(a,i,s)=>{const d=DAYS[i][2],x=flag(i);
+ if(a.grp||a.cus)return a.fit(i,s,d,x);
+ const kd=kind(a);
+ if(s==='bf'&&kd==='food'&&a.id!=='dim')return '';
+ if(s==='dr'&&kd==='food')return '';
+ if(s==='lu'&&a.id==='dim')return 'Dim sum lunch';
+ return a.fit(i,OLDS[s]||s,d,x)};
 const bad=t=>!t||/closed|dark|paused|over/i.test(t);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const label=i=>`${DOW[DAYS[i][2]]} ${DAYS[i][1]} ${DAYS[i][0]}`;
 const longLabel=k=>{const i=+k[0],s=k.slice(1);return `${DOWL[DAYS[i][2]]}, ${DAYS[i][1]} ${DAYS[i][0]} (${SL[s].toLowerCase()})`};
 const when=k=>`${label(+k[0])} · ${SHORT[k.slice(1)]}`;
+const ksOf=it=>{const a=Array.isArray(it.ks)&&it.ks.length?it.ks:[it.k];return a.map(normK).filter(k=>KEYS.includes(k)).sort((x,y)=>KEYS.indexOf(x)-KEYS.indexOf(y))};
+const actsOf=it=>Array.isArray(it.acts)?it.acts:it.act?[it.act]:[];
+const rangeName=ks=>{const ss=ks.map(k=>k.slice(1));return ss.length===1?SHORT[ss[0]]:SHORT[ss[0]]+' → '+SHORT[ss[ss.length-1]].toLowerCase()};
+const rangeTime=ks=>{const ss=ks.map(k=>k.slice(1));return RANGE[ss[0]].split('–')[0]+'–'+RANGE[ss[ss.length-1]].split('–')[1]};
+const whenIt=it=>{const ks=ksOf(it);return ks.length?`${label(+ks[0][0])} · ${rangeName(ks)}`:''};
+const longIt=it=>{const ks=ksOf(it);if(!ks.length)return '';const i=+ks[0][0];return `${DOWL[DAYS[i][2]]}, ${DAYS[i][1]} ${DAYS[i][0]} (${rangeName(ks).toLowerCase()})`};
 const KEYS=DAYS.flatMap((d,i)=>SLOTS.map(([s])=>i+s));
 const area=a=>a.area||(MINE.includes(a)?a.tags[1]:a.tags[0]);
 const short=a=>a.name.split(' (')[0];
@@ -379,8 +409,8 @@ const CYO=['Dinner','Drinks','Coffee or brunch','Dessert','A walk','Show or muse
 /* Paste your Apps Script web app URL here (README step 3). */
 const API=window.PLANNER_API||'https://script.google.com/macros/s/AKfycbxydShKOQfIEzzceG1LZ3GvdPyZK2eogCfvbgZSF0w1aLcVXODgIZwoxdxwQrOHMVOp/exec';
 let items={},avail={},PUB={blocked:[],busy:[],taken:[],ideas:[]},owner=false,realOwner=false,KEY='',tab='req',editing=false;
-let F={day:null,slot:null,cat:null,idea:null},mode='hang';
-let readOnly=false;
+let F={day:null,a:null,b:null,cat:null,ideas:[]},mode='hang';
+let readOnly=false,oldBackend=false,warned=false;
 let mine=new Set();try{mine=new Set(JSON.parse(localStorage.getItem('nycmine')||'[]'))}catch(e){}
 const saveMine=()=>{try{localStorage.setItem('nycmine',JSON.stringify([...mine]))}catch(e){}};
 let seen=0;try{seen=+localStorage.getItem('nycseen')||0}catch(e){}
@@ -392,9 +422,10 @@ const LKEY='nycplan2';
 const av=k=>avail[k]||DEF(k);
 const statusOf=(id,it)=>it.kind==='act'?'plan':(it.s||'pending');
 const live=([id,it])=>statusOf(id,it)!=='declined';
-const sorted=()=>Object.entries(items).filter(([,v])=>v&&KEYS.includes(v.k)).sort((a,b)=>KEYS.indexOf(a[1].k)-KEYS.indexOf(b[1].k)||(a[1].t||0)-(b[1].t||0));
-const blocked=k=>owner?(av(k)==='busy'||Object.entries(items).some(e=>e[1].k===k&&(e[1].kind==='act'||live(e)&&(e[1].kind!=='invite'||e[1].s==='confirmed')))):PUB.blocked.includes(k);
-const takenMap=()=>{if(!owner)return Object.fromEntries((PUB.taken||[]).map(a=>[a,{k:'0am'}]));const t={};sorted().filter(live).forEach(([,v])=>{if(v.act&&!t[v.act])t[v.act]=v});return t};
+const sorted=()=>Object.entries(items).filter(([,v])=>v&&ksOf(v).length).sort((a,b)=>KEYS.indexOf(ksOf(a[1])[0])-KEYS.indexOf(ksOf(b[1])[0])||(a[1].t||0)-(b[1].t||0));
+const blocked=k=>owner?(av(k)==='busy'||Object.entries(items).some(e=>ksOf(e[1]).includes(k)&&(e[1].kind==='act'||live(e)&&(e[1].kind!=='invite'||e[1].s==='confirmed')))):PUB.blocked.includes(k);
+const takenMap=()=>{if(!owner)return Object.fromEntries((PUB.taken||[]).map(a=>[a,{k:'0am'}]));const t={};sorted().filter(live).forEach(([,v])=>actsOf(v).forEach(a=>{if(!t[a])t[a]=v}));return t};
+const busyK=k=>owner?av(k)==='busy':(PUB.busy||[]).includes(k);
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const fail=()=>toast('Could not save. Check your connection and try again.');
 async function api(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json()}
@@ -403,10 +434,10 @@ async function putItem(id,data){if(data)items[id]=data;else delete items[id];ren
 async function putAvail(k,v){avail[k]=v;render();return adm({action:'avail',k,v})}
 async function setDec(id,v,notify){if(items[id])items[id]={...items[id],s:v};render();return adm({action:'decide',id,s:v,notify:notify!==false})}
 const DATE=i=>i<6?'202612'+(26+i):'2027010'+(i-5);
-const HRS={am:['100000','123000'],pm:['140000','170000'],ev:['183000','220000']};
-const gcal=it=>{const i=+it.k[0],h=HRS[it.k.slice(1)];return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(it.what+(it.who?' with '+it.who:''))+'&dates='+DATE(i)+'T'+h[0]+'/'+DATE(i)+'T'+h[1]+'&ctz=America/New_York&details='+encodeURIComponent((it.time?'Starts '+it.time+'. ':'')+(it.where?it.where+'. ':'')+(it.note||'')+' (Placeholder time for the '+SL[it.k.slice(1)].toLowerCase()+' slot.)')};
-const yesText=it=>it.kind==='invite'?`Hi ${it.who||''}! I'd love to come to ${it.what} on ${longLabel(it.k)}. See you there!`.replace('Hi !','Hi!'):`Hi ${it.who||''}! Confirmed: ${it.what} on ${longLabel(it.k)}.${it.note?' '+it.note:''} See you then!`.replace('Hi !','Hi!');
-const noText=it=>it.kind==='invite'?`Hi ${it.who||''}! Thank you so much for inviting me to ${it.what}. I can't make it this time, but have so much fun!`.replace('Hi !','Hi!'):`Hi ${it.who||''}! Sorry, I can't do ${it.what} on ${longLabel(it.k)}. Could you pick another open time on the planner?`.replace('Hi !','Hi!');
+const HRS={bf:['090000','103000'],lu:['120000','140000'],af:['140000','173000'],di:['183000','210000'],dr:['210000','233000']};
+const gcal=it=>{const ks=ksOf(it),i=+ks[0][0],h0=HRS[ks[0].slice(1)][0],h1=HRS[ks[ks.length-1].slice(1)][1];return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(it.what+(it.who?' with '+it.who:''))+'&dates='+DATE(i)+'T'+h0+'/'+DATE(i)+'T'+h1+'&ctz=America/New_York&details='+encodeURIComponent((it.time?'Time: '+it.time+'. ':'')+(it.where?it.where+'. ':'')+(it.note||'')+' (Placeholder times for '+rangeName(ks).toLowerCase()+'.)')};
+const yesText=it=>it.kind==='invite'?`Hi ${it.who||''}! I'd love to come to ${it.what} on ${longIt(it)}. See you there!`.replace('Hi !','Hi!'):`Hi ${it.who||''}! Confirmed: ${it.what} on ${longIt(it)}.${it.note?' '+it.note:''} See you then!`.replace('Hi !','Hi!');
+const noText=it=>it.kind==='invite'?`Hi ${it.who||''}! Thank you so much for inviting me to ${it.what}. I can't make it this time, but have so much fun!`.replace('Hi !','Hi!'):`Hi ${it.who||''}! Sorry, I can't do ${it.what} on ${longIt(it)}. Could you pick another open time on the planner?`.replace('Hi !','Hi!');
 async function copy(t,m){try{await navigator.clipboard.writeText(t);toast(m)}catch(e){toast('Copy blocked. The text is: '+t)}}
 const smsA=(t,label,cls)=>`<a class="btn ${cls||'ghost'}" href="sms:?&body=${encodeURIComponent(t)}">${label}</a>`;
 
@@ -414,52 +445,55 @@ const smsA=(t,label,cls)=>`<a class="btn ${cls||'ghost'}" href="sms:?&body=${enc
 let lastFocus=null;
 function openSheet(html){lastFocus=document.activeElement;const s=$('sheet');s.innerHTML=`<div class="grab"></div><button class="x" type="button" data-close aria-label="Close">×</button><div class="in">${html}</div>`;s.hidden=false;$('bd').hidden=false;document.body.style.overflow='hidden';s.querySelector('.x').focus()}
 function closeSheet(){$('sheet').hidden=true;$('bd').hidden=true;document.body.style.overflow='';lastFocus?.focus?.()}
-function ideaSheet(id){const a=byId[id];if(!a)return;const t=takenMap()[id];
- const k=F.day!=null&&F.slot?F.day+F.slot:null;
+function ideaSheet(id){const a=byId[id];if(!a)return;const t=takenMap()[id];const ks=selKs();
  const body=a.body||(a.why?`<p>${esc(a.why)}</p>`:'');
  const ownerBits=owner?`<label class="field"><span>Put it on your calendar</span><select id="sh-when"><option value="">Choose a time…</option>${KEYS.map(k2=>{const h=hint(a,+k2[0],k2.slice(1));return `<option value="${k2}">${when(k2)}${h?' · '+esc(h):''}${blocked(k2)?' (taken)':''}</option>`}).join('')}</select></label><div class="row"><button class="btn pri" type="button" data-place="${esc(a.id)}">Add to calendar</button>${a.cus?`<button class="btn ghost" type="button" data-delidea="${esc(a.id)}">Delete pop-up</button>`:''}</div>`
-  :t?'<p class="taken">Someone already booked this one.</p>':`<button class="cta" type="button" data-choose="${esc(a.id)}">${F.idea===a.id?'Selected':'Choose this'}</button>`;
- openSheet(`<div class="art k-${kind(a)}">${ICON[kind(a)]}</div><h2 id="sh-t">${esc(a.name)}</h2><div class="meta">${a.tags.map(esc).join(' · ')}</div>${k?`<p class="meta"><b>${esc(when(k))}:</b> ${esc(hint(a,F.day,F.slot)||'Not usually open then')}</p>`:''}${body}${t&&owner?`<p class="taken">Booked: ${esc(when(t.k))}${t.who?' with '+esc(t.who):''}</p>`:''}${ownerBits}`)}
+  :t?'<p class="taken">Someone already booked this one.</p>':`<button class="cta" type="button" data-choose="${esc(a.id)}">${F.ideas.includes(a.id)?'Selected':'Choose this'}</button>`;
+ openSheet(`<div class="art k-${kind(a)}">${ICON[kind(a)]}</div><h2 id="sh-t">${esc(a.name)}</h2><div class="meta">${a.tags.map(esc).join(' · ')}</div>${ks.length&&!owner?`<p class="meta"><b>${esc(label(F.day)+' · '+rangeName(ks))}:</b> ${esc(bestHint(a,ks)||'Not usually open then')}</p>`:''}${body}${t&&owner?`<p class="taken">Booked: ${esc(whenIt(t))}${t.who?' with '+esc(t.who):''}</p>`:''}${ownerBits}`)}
 
 /* friend view */
+const selKs=()=>F.day==null||F.a==null?[]:SLOTS.slice(F.a,F.b+1).map(([s])=>F.day+s);
+const bestHint=(a,ks)=>{for(const k of ks){const h=hint(a,+k[0],k.slice(1));if(!bad(h))return h}return ''};
+const freeLabel=n=>n===5?'Wide open':n>=3?'Lots free':n>0?'Some time free':'Booked up';
 function renderFriend(){
  const tk=takenMap(),inv=mode==='inv';
  document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.mode===mode));
- $('hangbits').hidden=inv;$('invbits').hidden=!inv;$('f-what-w').hidden=inv;
- $('dates').innerHTML=DAYS.map((d,i)=>{const n=inv?3:SLOTS.filter(([s])=>!blocked(i+s)).length;
-  return `<button type="button" class="date" data-day="${i}" aria-pressed="${F.day===i}" ${n?'':'disabled'}><small>${DOW[d[2]]}</small><b>${d[0]}</b><small>${d[1]}</small>${d[3]?`<span class="tag">${d[3]==="New Year's Eve"?'NYE':"New Year's"}</span>`:''}<em>${inv?'':n?n+' open':'Full'}</em></button>`}).join('');
- if(!inv&&F.day!=null&&F.slot&&blocked(F.day+F.slot))F.slot=null;
- if(!inv&&F.day!=null&&!SLOTS.some(([s])=>!blocked(F.day+s)))F.day=null;
- $('times').innerHTML=F.day==null?'':SLOTS.map(([s])=>{const off=!inv&&blocked(F.day+s);return `<button type="button" class="time" data-slot="${s}" aria-pressed="${F.slot===s}" ${off?'disabled':''}><b>${SHORT[s]}</b><small>${off?'Taken':inv&&blocked(F.day+s)?'She has plans':SUBT[s]}</small></button>`}).join('');
+ $('hangbits').hidden=inv;$('invbits').hidden=!inv;$('f-what-w').hidden=inv;$('f-time-w').hidden=inv;
+ $('dates').innerHTML=DAYS.map((d,i)=>{const n=SLOTS.filter(([s])=>!blocked(i+s)).length,dis=!inv&&!n;
+  return `<button type="button" class="date" data-day="${i}" aria-pressed="${F.day===i}" ${dis?'disabled':''}><small>${DOW[d[2]]}</small><b>${d[0]}</b><small>${d[1]}</small>${d[3]?`<span class="tag">${d[3]==="New Year's Eve"?'NYE':"New Year's"}</span>`:''}<em>${inv?'':freeLabel(n)}</em></button>`}).join('');
+ if(!inv&&F.day!=null&&!SLOTS.some(([s])=>!blocked(F.day+s))){F.day=null;F.a=F.b=null}
+ if(!inv&&F.a!=null&&SLOTS.slice(F.a,F.b+1).some(([s])=>blocked(F.day+s)))F.a=F.b=null;
+ const ks=selKs();
+ $('times').innerHTML=F.day==null?'':SLOTS.map(([s,n],j)=>{const k=F.day+s,tb=blocked(k),off=!inv&&tb,on=F.a!=null&&j>=F.a&&j<=F.b;
+  return `<div class="trow"><span class="tt">${RANGE[s]}</span><button type="button" class="blk${on?' on':''}${on&&j===F.a?' first':''}${on&&j===F.b?' last':''}" data-slot="${j}" aria-pressed="${on}" ${off?'disabled':''}><b>${n}</b><small>${off?(busyK(k)?'Busy':'Booked'):inv&&tb?'She has plans':on?'✓':'Free'}</small></button></div>`}).join('');
  $('timehint').hidden=F.day!=null;
- if(F.idea&&tk[F.idea])F.idea=null;
+ $('stretch').hidden=!(F.a!=null&&F.a===F.b&&F.a<SLOTS.length-1);
+ $('presets').innerHTML=F.day==null?'':PRESETS.map(([lab,a,b],x)=>(inv||SLOTS.slice(a,b+1).every(([s])=>!blocked(F.day+s)))?`<button type="button" class="chip" data-preset="${x}" aria-pressed="${F.a===a&&F.b===b}">${lab}</button>`:'').join('');
+ F.ideas=F.ideas.filter(id=>!tk[id]&&byId[id]);
  $('cyo').innerHTML=CYO.map(c=>`<button type="button" class="chip" data-cyo="${c}" aria-pressed="${F.cat===c}">${c}</button>`).join('');
- const k=F.day!=null&&F.slot?F.day+F.slot:null;
  const pool=F.cat&&F.cat!=='Something else'?ALL.filter(a=>catsOf(a).includes(F.cat)):ALL;
  const av2=pool.filter(a=>!tk[a.id]);
- $('picks-h').textContent=F.cat&&F.cat!=='Something else'?`Vanessa's ${({'A walk':'walking','Show or museum':'show and museum','Coffee or brunch':'coffee and brunch'})[F.cat]||F.cat.toLowerCase()} ideas (${av2.length})`:`Or pick one of Vanessa's ideas (${av2.length})`;
- av2.sort((a,b)=>k?(bad(hint(a,F.day,F.slot))-bad(hint(b,F.day,F.slot))):0);
- $('picks').innerHTML=av2.length?av2.map(a=>{const h=k?hint(a,F.day,F.slot):'';const off=k&&bad(h);
-  return `<button type="button" class="pcard" data-idea="${a.id}" aria-pressed="${F.idea===a.id}" style="${off?'opacity:.5':''}"><div class="art k-${kind(a)}">${ICON[kind(a)]}${k?`<span class="badge">${esc(off?'Not then':h)}</span>`:''}${F.idea===a.id?'<span class="sel">✓</span>':''}</div><span><b>${esc(short(a))}</b><small>${esc(area(a))}${a.tags&&a.grp?' · '+esc(a.tags[1]):''}</small><span class="more" data-info="${a.id}">Details</span></span></button>`}).join(''):'<p class="sub">Every idea is taken. Plan your own!</p>';
- $('f-what-l').textContent=F.idea?'Anything to add? (optional)':F.cat?`Your own ${F.cat.toLowerCase()} idea, or pick one above`:"What's the plan?";
- /* summary */
+ $('picks-h').textContent=F.cat&&F.cat!=='Something else'?`Vanessa's ${({'A walk':'walking','Show or museum':'show and museum','Coffee or brunch':'coffee and brunch'})[F.cat]||F.cat.toLowerCase()} ideas (${av2.length})`:`Or pick from Vanessa's ideas (${av2.length})`;
+ if(ks.length)av2.sort((a,b)=>(bestHint(a,ks)?0:1)-(bestHint(b,ks)?0:1));
+ $('picks').innerHTML=av2.length?av2.map(a=>{const sel=F.ideas.includes(a.id),h=ks.length?bestHint(a,ks):'',off=ks.length&&!h;
+  return `<button type="button" class="pcard" data-idea="${a.id}" aria-pressed="${sel}" style="${off?'opacity:.5':''}"><div class="art k-${kind(a)}">${ICON[kind(a)]}${ks.length?`<span class="badge">${esc(off?'Not then':h)}</span>`:''}${sel?'<span class="sel">✓</span>':''}</div><span><b>${esc(short(a))}</b><small>${esc(area(a))}${a.tags&&a.grp?' · '+esc(a.tags[1]):''}</small><span class="more" data-info="${a.id}">Details</span></span></button>`}).join(''):'<p class="sub">Every idea is taken. Plan your own!</p>';
+ $('f-what-l').textContent=F.ideas.length?'Anything to add? (optional)':F.cat?`Your own ${F.cat.toLowerCase()} idea, or pick one above`:"What's the plan?";
  const what=inv?$('i-what').value.trim():planName();
  $('req').textContent=inv?'Send invite':'Request';
- $('fsum').innerHTML=F.day==null?`<b>Pick a day</b><small>${inv?'Then the time and the event':'Then a time and a plan'}</small>`:!F.slot?`<b>${esc(label(F.day))}</b><small>Pick a time</small>`:`<b>${esc(when(k))}</b><small>${what?esc(what):inv?'Name the event':'Pick a plan'}</small>`;
- $('req').disabled=readOnly||!(k&&what);if(readOnly)$('req').textContent='View only';
- /* my plans */
+ $('fsum').innerHTML=F.day==null?`<b>Pick a day</b><small>${inv?'Then the time and the event':'Then a time and a plan'}</small>`:!ks.length?`<b>${esc(label(F.day))}</b><small>Pick a time</small>`:`<b>${esc(label(F.day)+' · '+rangeName(ks))}</b><small>${what?esc(what):inv?'Name the event':'Pick a plan'}</small>`;
+ $('req').disabled=readOnly||!(ks.length&&what);if(readOnly)$('req').textContent='View only';
  const my=sorted().filter(([id])=>mine.has(id));
  $('myplans').innerHTML=my.length?'<h2>Your plans with Vanessa</h2><div class="list">'+my.map(([id,it])=>{const st=statusOf(id,it);
-  return `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3>${esc(it.what)}</h3>${pill(st,it.kind)}</div><div class="meta">${esc(when(it.k))}${it.time?' · '+esc(it.time):''}${it.where?' · '+esc(it.where):''}</div><p class="meta" style="margin:0">${it.kind==='invite'?(st==='confirmed'?'Vanessa\'s coming!':st==='declined'?'Vanessa can\'t make it this time.':'Waiting for Vanessa to reply.'):st==='confirmed'?'You\'re all set. See you then!':st==='declined'?'Vanessa can\'t make this one. Pick another time above.':'Waiting for Vanessa to confirm.'}</p><div class="row">${st==='confirmed'?`<a class="btn pri" href="${gcal(it)}">Add to my calendar</a>`:''}${st==='pending'?smsA(nudge(it),'Text Vanessa'):''}<button class="btn ghost" type="button" data-rm="${esc(id)}">${st==='declined'?'Clear':'Cancel'}</button></div></div>`}).join('')+'</div>':'';
+  return `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3>${esc(it.what)}</h3>${pill(st,it.kind)}</div><div class="meta">${esc(whenIt(it))}${it.time?' · '+esc(it.time):''}${it.where?' · '+esc(it.where):''}</div><p class="meta" style="margin:0">${it.kind==='invite'?(st==='confirmed'?'Vanessa\'s coming!':st==='declined'?'Vanessa can\'t make it this time.':'Waiting for Vanessa to reply.'):st==='confirmed'?'You\'re all set. See you then!':st==='declined'?'Vanessa can\'t make this one. Pick another time above.':'Waiting for Vanessa to confirm.'}</p><div class="row">${st==='confirmed'?`<a class="btn pri" href="${gcal(it)}">Add to my calendar</a>`:''}${st==='pending'?smsA(nudge(it),'Text Vanessa'):''}<button class="btn ghost" type="button" data-rm="${esc(id)}">${st==='declined'?'Clear':'Cancel'}</button></div></div>`}).join('')+'</div>':'';
 }
-const planName=()=>{const txt=$('f-what').value.trim();return F.idea?short(byId[F.idea]):F.cat?F.cat+(txt?': '+txt:''):txt};
-const nudge=it=>it.kind==='invite'?`Hey Vanessa! I invited you to ${it.what} on ${longLabel(it.k)} on your NYC planner. Can you make it?`:`Hey Vanessa! I just requested ${it.what} on ${longLabel(it.k)} on your NYC planner. Can you confirm?`;
+const planName=()=>{const txt=$('f-what').value.trim();return F.ideas.length?F.ideas.map(id=>short(byId[id])).join(' + '):F.cat&&F.cat!=='Something else'?F.cat+(txt?': '+txt:''):txt};
+const nudge=it=>it.kind==='invite'?`Hey Vanessa! I invited you to ${it.what} on ${longIt(it)} on your NYC planner. Can you make it?`:`Hey Vanessa! I just requested ${it.what} on ${longIt(it)} on your NYC planner. Can you confirm?`;
 const pill=(st,kd)=>kd==='invite'?(st==='confirmed'?'<span class="pill p-ok">Going</span>':st==='declined'?'<span class="pill p-no">Not going</span>':'<span class="pill p-wait">Invitation</span>'):st==='confirmed'?'<span class="pill p-ok">Confirmed</span>':st==='declined'?'<span class="pill p-no">Declined</span>':st==='plan'?'<span class="pill p-no">Your plan</span>':'<span class="pill p-wait">Waiting</span>';
 
 /* owner view */
 function reqCard(id,it){const st=statusOf(id,it),nw=seen&&(it.t||0)>seen&&st==='pending';
- if(it.kind==='invite')return `<div class="card ${st==='pending'?'raise':''}"><div class="row" style="justify-content:space-between;align-items:center"><h3>Invitation from ${esc(it.who||'someone')}</h3><span>${nw?'<span class="pill p-new">New</span> ':''}${pill(st,'invite')}</span></div><div><b>${esc(it.what)}</b><div class="meta">${esc(when(it.k))}${it.time?' · '+esc(it.time):''}</div>${it.where?`<div class="meta">${esc(it.where)}</div>`:''}${it.note?`<p style="margin:6px 0 0">${esc(it.note)}</p>`:''}${st==='pending'&&blocked(it.k)?'<p class="meta" style="margin:6px 0 0;color:var(--wait)">You already have plans in this slot.</p>':''}</div><div class="row">${st==='pending'?`<button class="btn pri" type="button" data-ok="${esc(id)}">I'll be there</button><button class="btn" type="button" data-no="${esc(id)}">Can't make it</button>`:`${smsA(st==='declined'?noText(it):yesText(it),'Text '+esc(it.who||'them'))}<button class="btn ghost" type="button" data-copy="${esc(id)}">Copy text</button>${st==='confirmed'?`<a class="btn ghost" href="${gcal(it)}">Add to Google Calendar</a><button class="btn ghost" type="button" data-no="${esc(id)}">Can't go after all</button>`:''}<button class="btn ghost" type="button" data-rm="${esc(id)}">Remove</button>`}</div></div>`;
- return `<div class="card ${st==='pending'?'raise':''}"><div class="row" style="justify-content:space-between;align-items:center"><h3>${esc(it.who||'Someone')}</h3><span>${nw?'<span class="pill p-new">New</span> ':''}${pill(st)}</span></div><div><b>${esc(it.what)}</b><div class="meta">${esc(when(it.k))}</div>${it.note?`<p style="margin:6px 0 0">${esc(it.note)}</p>`:''}</div><div class="row">${st==='pending'?`<button class="btn pri" type="button" data-ok="${esc(id)}">Approve</button><button class="btn" type="button" data-no="${esc(id)}">Decline</button>`:`${smsA(st==='declined'?noText(it):yesText(it),'Text '+esc(it.who||'them'))}<button class="btn ghost" type="button" data-copy="${esc(id)}">Copy text</button>${st==='confirmed'?`<a class="btn ghost" href="${gcal(it)}">Add to Google Calendar</a><button class="btn ghost" type="button" data-no="${esc(id)}">Cancel it</button>`:''}<button class="btn ghost" type="button" data-rm="${esc(id)}">Remove</button>`}</div></div>`}
+ if(it.kind==='invite')return `<div class="card ${st==='pending'?'raise':''}"><div class="row" style="justify-content:space-between;align-items:center"><h3>Invitation from ${esc(it.who||'someone')}</h3><span>${nw?'<span class="pill p-new">New</span> ':''}${pill(st,'invite')}</span></div><div><b>${esc(it.what)}</b><div class="meta">${esc(whenIt(it))}${it.time?' · '+esc(it.time):''}</div>${it.where?`<div class="meta">${esc(it.where)}</div>`:''}${it.note?`<p style="margin:6px 0 0">${esc(it.note)}</p>`:''}${st==='pending'&&ksOf(it).some(blocked)?'<p class="meta" style="margin:6px 0 0;color:var(--wait)">You already have plans in this slot.</p>':''}</div><div class="row">${st==='pending'?`<button class="btn pri" type="button" data-ok="${esc(id)}">I'll be there</button><button class="btn" type="button" data-no="${esc(id)}">Can't make it</button>`:`${smsA(st==='declined'?noText(it):yesText(it),'Text '+esc(it.who||'them'))}<button class="btn ghost" type="button" data-copy="${esc(id)}">Copy text</button>${st==='confirmed'?`<a class="btn ghost" href="${gcal(it)}">Add to Google Calendar</a><button class="btn ghost" type="button" data-no="${esc(id)}">Can't go after all</button>`:''}<button class="btn ghost" type="button" data-rm="${esc(id)}">Remove</button>`}</div></div>`;
+ return `<div class="card ${st==='pending'?'raise':''}"><div class="row" style="justify-content:space-between;align-items:center"><h3>${esc(it.who||'Someone')}</h3><span>${nw?'<span class="pill p-new">New</span> ':''}${pill(st)}</span></div><div><b>${esc(it.what)}</b><div class="meta">${esc(whenIt(it))}</div>${it.note?`<p style="margin:6px 0 0">${esc(it.note)}</p>`:''}</div><div class="row">${st==='pending'?`<button class="btn pri" type="button" data-ok="${esc(id)}">Approve</button><button class="btn" type="button" data-no="${esc(id)}">Decline</button>`:`${smsA(st==='declined'?noText(it):yesText(it),'Text '+esc(it.who||'them'))}<button class="btn ghost" type="button" data-copy="${esc(id)}">Copy text</button>${st==='confirmed'?`<a class="btn ghost" href="${gcal(it)}">Add to Google Calendar</a><button class="btn ghost" type="button" data-no="${esc(id)}">Cancel it</button>`:''}<button class="btn ghost" type="button" data-rm="${esc(id)}">Remove</button>`}</div></div>`}
 function renderOwner(){
  const list=sorted();
  const books=list.filter(([,v])=>v.kind==='book'||v.kind==='invite');
@@ -471,15 +505,15 @@ function renderOwner(){
  $('pending').innerHTML=pend.length?pend.map(([id,it])=>reqCard(id,it)).join(''):'<div class="empty">No requests waiting. Friends\' requests show up here.</div>';
  $('answered').innerHTML=ans.length?ans.map(([id,it])=>reqCard(id,it)).join(''):'<div class="empty">Nothing answered yet.</div>';
  /* agenda */
- const per={};list.forEach(e=>(per[e[1].k]=per[e[1].k]||[]).push(e));
+ const per={};list.forEach(e=>ksOf(e[1]).forEach(k=>(per[k]=per[k]||[]).push(e)));
  $('edit').textContent=editing?'Done':'Edit availability';$('edit').setAttribute('aria-pressed',editing);$('undo').hidden=!editing;
  $('agenda').innerHTML=DAYS.map((d,i)=>`<div class="dayblk"><h3>${DOWL[d[2]]}, ${d[1]} ${d[0]}${d[3]?`<small>${d[3]}</small>`:''}</h3>`+SLOTS.map(([s])=>{const k=i+s,es=(per[k]||[]).filter(live),v=av(k);
-  const val=es.length?es.map(([id,it])=>{const st=statusOf(id,it);const nm=it.kind==='book'||it.kind==='invite'?it.what:short(byId[it.act]||{name:'Plan'});return `<span class="ent">${esc(nm)}${it.who?` <small>with ${esc(it.who)}</small>`:''} ${st==='pending'?`<span class="pill p-wait">${it.kind==='invite'?'Invited':'Waiting'}</span>`:''}${it.kind==='act'?`<button class="link" type="button" data-rm="${esc(id)}" style="padding:0 6px;min-height:0">Remove</button>`:''}</span>`}).join(''):v==='busy'?'<span class="busy">Busy</span>':'<span class="open">Open</span>';
+  const val=es.length?es.map(([id,it])=>{const st=statusOf(id,it);const nm=it.kind==='book'||it.kind==='invite'?it.what+(ksOf(it).length>1?' ('+rangeName(ksOf(it)).toLowerCase()+')':''):short(byId[it.act]||{name:'Plan'});return `<span class="ent">${esc(nm)}${it.who?` <small>with ${esc(it.who)}</small>`:''} ${st==='pending'?`<span class="pill p-wait">${it.kind==='invite'?'Invited':'Waiting'}</span>`:''}${it.kind==='act'?`<button class="link" type="button" data-rm="${esc(id)}" style="padding:0 6px;min-height:0">Remove</button>`:''}</span>`}).join(''):v==='busy'?'<span class="busy">Busy</span>':'<span class="open">Open</span>';
   return `<div class="slotrow"><span class="sn">${SHORT[s]}</span><span class="sv">${val}</span>${editing?`<button type="button" class="sw" role="switch" data-k="${k}" aria-checked="${v==='free'}" aria-label="${label(i)} ${SHORT[s]} free"></button>`:'<span></span>'}</div>`}).join('')+`</div>`).join('');
  /* ideas */
  const tk=takenMap();
  const grp=[['Your picks',MINE],...GROUPS.map(([g,n])=>[n,NEW.filter(a=>a.grp===g)]),['Markets and free',HOL],['Your finds',ALL.filter(a=>a.cus)]];
- $('ideagroups').innerHTML=grp.filter(g=>g[1].length).map(([n,arr])=>`<h2>${n}</h2><div class="igrid">${arr.map(a=>`<button type="button" class="pcard" data-info="${a.id}"><div class="art k-${kind(a)}">${ICON[kind(a)]}${tk[a.id]?'<span class="badge">Booked</span>':''}</div><span><b>${esc(short(a))}</b><small>${esc(area(a))}</small>${tk[a.id]?`<small class="taken">${esc(when(tk[a.id].k))}</small>`:''}</span></button>`).join('')}</div>`).join('');
+ $('ideagroups').innerHTML=grp.filter(g=>g[1].length).map(([n,arr])=>`<h2>${n}</h2><div class="igrid">${arr.map(a=>`<button type="button" class="pcard" data-info="${a.id}"><div class="art k-${kind(a)}">${ICON[kind(a)]}${tk[a.id]?'<span class="badge">Booked</span>':''}</div><span><b>${esc(short(a))}</b><small>${esc(area(a))}</small>${tk[a.id]?`<small class="taken">${esc(whenIt(tk[a.id]))}</small>`:''}</span></button>`).join('')}</div>`).join('');
 }
 function setTab(t){tab=t;['req','cal','ideas'].forEach(x=>{$('t-'+x).hidden=x!==t;document.querySelector(`[data-tab=${x}]`).setAttribute('aria-selected',x===t)});window.scrollTo(0,0)}
 
@@ -494,12 +528,17 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('button,[data-info]');if(!b)return;const d=b.dataset;
  if(d.close!==undefined||b.id==='bd')return closeSheet();
  if(d.info&&(e.target.closest('.more')||owner)){e.preventDefault();return ideaSheet(d.info)}
- if(d.mode){mode=d.mode;F.slot=null;render();return}
- if(d.day!==undefined){F.day=+d.day;F.slot=null;render();return}
- if(d.slot){F.slot=d.slot;render();return}
- if(d.cyo){F.cat=F.cat===d.cyo?null:d.cyo;if(F.cat&&F.idea&&!catsOf(byId[F.idea]).includes(F.cat))F.idea=null;render();$('picks').scrollLeft=0;return}
- if(d.idea){F.idea=F.idea===d.idea?null:d.idea;render();return}
- if(d.choose){F.idea=d.choose;F.cat=null;closeSheet();render();toast('Picked '+short(byId[d.choose]));return}
+ if(d.mode){mode=d.mode;F.a=F.b=null;render();return}
+ if(d.day!==undefined){F.day=+d.day;F.a=F.b=null;render();return}
+ if(d.slot!==undefined){const j=+d.slot,inv=mode==='inv',okR=(a,b)=>inv||SLOTS.slice(a,b+1).every(([s])=>!blocked(F.day+s));
+  if(F.a==null)F.a=F.b=j;
+  else if(F.a===F.b){if(j===F.a)F.a=F.b=null;else{const a=Math.min(F.a,j),b=Math.max(F.a,j);if(okR(a,b)){F.a=a;F.b=b}else{F.a=F.b=j;toast('Something in between is booked, so that starts a new time')}}}
+  else F.a=F.b=j;
+  render();return}
+ if(d.preset!==undefined){const [,a,b]=PRESETS[+d.preset];F.a=a;F.b=b;render();return}
+ if(d.cyo){F.cat=F.cat===d.cyo?null:d.cyo;render();$('picks').scrollLeft=0;return}
+ if(d.idea){F.ideas=F.ideas.includes(d.idea)?F.ideas.filter(x=>x!==d.idea):[...F.ideas,d.idea];render();return}
+ if(d.choose){if(!F.ideas.includes(d.choose))F.ideas=[...F.ideas,d.choose];closeSheet();render();toast('Picked '+short(byId[d.choose]));return}
  if(d.tab)return setTab(d.tab);
  if(d.k){if(!owner)return;const k=d.k,pv=avail[k];hist.push(()=>putAvail(k,pv||DEF(k)));putAvail(k,av(k)==='free'?'busy':'free');return}
  if(d.rm){const id=d.rm,old=items[id];if(!old)return;
@@ -531,17 +570,17 @@ try{const w=localStorage.getItem('nycwho');if(w)$('f-who').value=w;const m=local
 
 async function submitReq(){
  if(readOnly)return;
- const who=$('f-who').value.trim(),email=$('f-email').value.trim(),k=F.day!=null&&F.slot?F.day+F.slot:null,inv=mode==='inv',what=inv?$('i-what').value.trim():planName();
- if(!k||!what)return;
+ const who=$('f-who').value.trim(),email=$('f-email').value.trim(),ks=selKs(),k=ks[0],inv=mode==='inv',what=inv?$('i-what').value.trim():planName();
+ if(!ks.length||!what)return;
  if(!who){$('f-who').focus();toast('Add your name so Vanessa knows who it is');return}
- const rec=inv?{k,kind:'invite',who,what,time:$('i-time').value.trim(),where:$('i-where').value.trim(),note:$('f-note').value.trim(),email}:{k,kind:'book',who,what,note:$('f-note').value.trim(),email,act:F.idea||''};
+ const rec=inv?{k,ks,kind:'invite',who,what,time:$('i-time').value.trim(),where:$('i-where').value.trim(),note:$('f-note').value.trim(),email}:{k,ks,kind:'book',who,what,time:$('f-time').value.trim(),note:$('f-note').value.trim(),email,acts:F.ideas.slice()};
  $('req').disabled=true;$('req').textContent='Sending…';
  let res={};try{res=await api({action:'request',rec})}catch(e){res={error:'net'}}
  if(!res.ok){$('req').disabled=false;toast(res.error==='taken'?'Someone just booked that time. Pick another.':res.error==='idea_taken'?'Someone just took that idea. Pick another.':'Could not send. Check your connection and try again.');refresh();return}
  mine.add(res.id);saveMine();try{localStorage.setItem('nycwho',who);if(email)localStorage.setItem('nycemail',email)}catch(e){}
  items[res.id]={...rec,s:'pending',t:Date.now()};
- F={day:null,slot:null,cat:null,idea:null};['f-what','f-note','i-what','i-time','i-where'].forEach(x=>$(x).value='');render();refresh();
- openSheet(`<div class="done"><div class="ck">✓</div><h2 id="sh-t">${inv?'Invite sent!':'Requested!'}</h2><p class="note">${esc(rec.what)}, ${esc(when(k))}. ${inv?'':'The time is held for you. '}Vanessa just got an email about it.</p><p class="note">You'll see her answer under Your plans on this page${email?', and by email':''}.</p><div class="row" style="justify-content:center">${smsA(nudge(rec),'Also text her')}</div><button class="link" type="button" data-close>Done</button></div>`);
+ F={day:null,a:null,b:null,cat:null,ideas:[]};['f-what','f-note','f-time','i-what','i-time','i-where'].forEach(x=>$(x).value='');render();refresh();
+ openSheet(`<div class="done"><div class="ck">✓</div><h2 id="sh-t">${inv?'Invite sent!':'Requested!'}</h2><p class="note">${esc(rec.what)}, ${esc(whenIt(rec))}. ${inv?'':'The time is held for you. '}Vanessa just got an email about it.</p><p class="note">You'll see her answer under Your plans on this page${email?', and by email':''}. Want more time together? Book another one anytime.</p><div class="row" style="justify-content:center">${smsA(nudge(rec),'Also text her')}</div><button class="link" type="button" data-close>Done</button></div>`);
 }
 $('srcs').innerHTML=SRC.map(([t,u])=>`<li><a href="${u}">${esc(t)}</a></li>`).join('');
 render();
@@ -552,7 +591,9 @@ async function refresh(){if(refreshing||API.startsWith('PASTE'))return;refreshin
  try{
   if(realOwner){const j=await api({action:'admin_state',key:KEY});if(j.ok){items=j.items||{};avail=j.avail||{};CUS=Object.entries(j.ideas||{}).map(([id,x])=>({id:'c_'+id,...x})).sort((a,b)=>a.t-b.t);rebuild()}}
   const g=await (await fetch(API+'?action=mine&ids='+encodeURIComponent([...mine].join(',')))).json();
-  if(g.ok){PUB=g;if(!realOwner){items=g.mine||{};CUS=(g.ideas||[]).map(x=>({...x,id:'c_'+x.id})).sort((a,b)=>a.t-b.t);rebuild()}}
+  if(g.ok){PUB=g;
+   if(g.v!==2){oldBackend=true;if(realOwner&&!warned){warned=true;toast('Your Google backend needs the new Code.gs (see the README). Bookings are paused until then.')}if(!readOnly)setRO('Vanessa is updating the planner. Check back in a few minutes.')}
+   else if(oldBackend){oldBackend=false;readOnly=false;$('ro').hidden=true}if(!realOwner){items=g.mine||{};CUS=(g.ideas||[]).map(x=>({...x,id:'c_'+x.id})).sort((a,b)=>a.t-b.t);rebuild()}}
   sync('Live',true);
  }catch(e){sync('Offline, retrying')}
  refreshing=false;render()}

@@ -12,24 +12,29 @@
 
 var DAYS = [[26,'Dec',6],[27,'Dec',0],[28,'Dec',1],[29,'Dec',2],[30,'Dec',3],[31,'Dec',4],[1,'Jan',5],[2,'Jan',6],[3,'Jan',0],[4,'Jan',1]];
 var DOWL = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-var SLOTN = {am:'morning / lunch', pm:'afternoon', ev:'evening'};
-var KEYS = (function(){var a=[];for(var i=0;i<10;i++){['am','pm','ev'].forEach(function(s){a.push(i+s)})}return a})();
+var SLOTN = {bf:'breakfast', lu:'lunch', af:'afternoon', di:'dinner', dr:'late / drinks'};
+var KEYS = (function(){var a=[];for(var i=0;i<10;i++){['bf','lu','af','di','dr'].forEach(function(s){a.push(i+s)})}return a})();
+var LEGACY = {am:'lu', pm:'af', ev:'di'};
+function normK(k){ k = String(k||''); var s = k.slice(1); return LEGACY[s] ? k[0]+LEGACY[s] : k; }
+function ksOf(it){ var a = (it.ks && it.ks.length) ? it.ks : [it.k]; return a.map(normK).filter(function(k){return KEYS.indexOf(k)>=0}).sort(function(x,y){return KEYS.indexOf(x)-KEYS.indexOf(y)}); }
+function actsOf(it){ return it.acts && it.acts.length ? it.acts : (it.act ? [it.act] : []); }
 var IDRE = /^[a-z0-9]{6,32}$/;
 var STATES = ['pending','confirmed','declined'];
 
 function props(){ return PropertiesService.getScriptProperties(); }
 function cfg(k, d){ var v = props().getProperty(k); return v == null || v === '' ? d : v; }
 function str(v, n){ return String(v == null ? '' : v).slice(0, n); }
-function defAvail(k){ return (k === '9am' || k === '9pm') ? 'busy' : 'free'; }
+function defAvail(k){ return /^9(bf|lu|af|dr)$/.test(k) ? 'busy' : 'free'; }
 function newId(){ return Utilities.getUuid().replace(/-/g,'').slice(0,20); }
 function longLabel(k){ var i=+k[0], s=k.slice(1), d=DAYS[i]; return DOWL[d[2]]+', '+d[1]+' '+d[0]+' ('+SLOTN[s]+')'; }
+function whenText(it){ var ks = ksOf(it); if (!ks.length) return ''; var i=+ks[0][0], d=DAYS[i], a=SLOTN[ks[0].slice(1)], b=SLOTN[ks[ks.length-1].slice(1)]; return DOWL[d[2]]+', '+d[1]+' '+d[0]+' ('+(ks.length>1 ? a+' through '+b : a)+')'; }
 
 function load(){
   var all = props().getProperties(), d = {items:{}, avail:{}, ideas:{}};
   Object.keys(all).forEach(function(k){
     try{
       if (k.indexOf('item:') === 0) d.items[k.slice(5)] = JSON.parse(all[k]);
-      else if (k.indexOf('av:') === 0) d.avail[k.slice(3)] = all[k];
+      else if (k.indexOf('av:') === 0) d.avail[normK(k.slice(3))] = all[k];
       else if (k.indexOf('idea:') === 0) d.ideas[k.slice(5)] = JSON.parse(all[k]);
     }catch(e){}
   });
@@ -38,13 +43,13 @@ function load(){
 function av(d,k){ return d.avail[k] || defAvail(k); }
 function isLive(it){ return it.s !== 'declined'; }
 function blocks(it){ return it.kind === 'act' || (isLive(it) && (it.kind !== 'invite' || it.s === 'confirmed')); }
-function isBlocked(d,k){ if (av(d,k) === 'busy') return true; for (var id in d.items){ var it=d.items[id]; if (it.k === k && blocks(it)) return true; } return false; }
-function takenIdeas(d){ var t=[]; for (var id in d.items){ var it=d.items[id]; if (it.act && isLive(it)) t.push(it.act); } return t; }
+function isBlocked(d,k){ if (av(d,k) === 'busy') return true; for (var id in d.items){ var it=d.items[id]; if (ksOf(it).indexOf(k) >= 0 && blocks(it)) return true; } return false; }
+function takenIdeas(d){ var t=[]; for (var id in d.items){ var it=d.items[id]; if (isLive(it)) actsOf(it).forEach(function(a){ t.push(a); }); } return t; }
 
 /* What anyone with the link may see: no names, no notes. */
 function publicState(d){
   var ideas = Object.keys(d.ideas).map(function(id){ var x=d.ideas[id]; return {id:id,name:x.name,where:x.where,when:x.when,why:x.why,t:x.t}; });
-  return { blocked: KEYS.filter(function(k){return isBlocked(d,k)}), busy: KEYS.filter(function(k){return av(d,k)==='busy'}), taken: takenIdeas(d), ideas: ideas };
+  return { v:2, blocked: KEYS.filter(function(k){return isBlocked(d,k)}), busy: KEYS.filter(function(k){return av(d,k)==='busy'}), taken: takenIdeas(d), ideas: ideas };
 }
 function out(o){ return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
@@ -54,7 +59,7 @@ function doGet(e){
   if (p.action === 'mine'){
     res.mine = {};
     String(p.ids||'').split(',').slice(0,30).forEach(function(id){
-      if (IDRE.test(id) && d.items[id]) { var it = d.items[id]; res.mine[id] = {k:it.k,kind:it.kind,what:it.what,who:it.who,time:it.time,where:it.where,note:it.note,s:it.s,t:it.t}; }
+      if (IDRE.test(id) && d.items[id]) { var it = d.items[id]; res.mine[id] = {k:ksOf(it)[0],ks:ksOf(it),acts:actsOf(it),kind:it.kind,what:it.what,who:it.who,time:it.time,where:it.where,note:it.note,s:it.s,t:it.t}; }
     });
   }
   return out(res);
@@ -71,16 +76,20 @@ function isAdmin(b){ var k = cfg('ADMIN_KEY',''); return k.length >= 6 && b.key 
 function handle(b){
   var d = load(), pr = props();
   if (b.action === 'request'){
-    var r = b.rec || {}, k = str(r.k,4);
-    if (KEYS.indexOf(k) < 0) return {ok:false,error:'bad slot'};
+    var r = b.rec || {};
+    var ks = (Array.isArray(r.ks) && r.ks.length ? r.ks : [r.k]).slice(0,5).map(function(x){return normK(str(x,4))});
+    if (!ks.length || ks.some(function(x){return KEYS.indexOf(x) < 0})) return {ok:false,error:'bad slot'};
+    if (ks.some(function(x){return x[0] !== ks[0][0]})) return {ok:false,error:'bad slot'};
+    ks = ks.filter(function(x,i){return ks.indexOf(x) === i}).sort(function(x,y){return KEYS.indexOf(x)-KEYS.indexOf(y)});
+    var k = ks[0];
     var kind = r.kind === 'invite' ? 'invite' : 'book';
     var who = str(r.who,40).trim(), what = str(r.what,80).trim();
     if (!who || !what) return {ok:false,error:'missing'};
-    if (kind === 'book' && isBlocked(d,k)) return {ok:false,error:'taken'};
-    var act = str(r.act,40);
-    if (act && takenIdeas(d).indexOf(act) >= 0) return {ok:false,error:'idea_taken'};
+    if (kind === 'book' && ks.some(function(x){return isBlocked(d,x)})) return {ok:false,error:'taken'};
+    var acts = (Array.isArray(r.acts) ? r.acts : (r.act ? [r.act] : [])).slice(0,6).map(function(x){return str(x,40)}).filter(Boolean);
+    var tk = takenIdeas(d); if (acts.some(function(a){return tk.indexOf(a) >= 0})) return {ok:false,error:'idea_taken'};
     var email = str(r.email,120).trim(); if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) email = '';
-    var rec = {k:k,kind:kind,who:who,what:what,note:str(r.note,300),time:str(r.time,40),where:str(r.where,100),email:email,act:act,s:'pending',t:Date.now()};
+    var rec = {k:k,ks:ks,kind:kind,who:who,what:what,note:str(r.note,300),time:str(r.time,40),where:str(r.where,100),email:email,acts:acts,s:'pending',t:Date.now()};
     var id = newId(); pr.setProperty('item:'+id, JSON.stringify(rec)); notifyOwner(rec, false);
     return {ok:true,id:id};
   }
@@ -91,7 +100,7 @@ function handle(b){
     return {ok:true};
   }
   if (!isAdmin(b)) return {ok:false,error:'not allowed'};
-  if (b.action === 'admin_state') return {ok:true,items:d.items,avail:d.avail,ideas:d.ideas};
+  if (b.action === 'admin_state'){ Object.keys(d.items).forEach(function(id){ var it=d.items[id]; it.ks=ksOf(it); it.k=it.ks[0]; it.acts=actsOf(it); }); return {ok:true,v:2,items:d.items,avail:d.avail,ideas:d.ideas}; }
   if (b.action === 'decide'){
     var id2 = str(b.id,32), it = d.items[id2]; if (!it) return {ok:false};
     it.s = STATES.indexOf(b.s) >= 0 ? b.s : 'pending';
@@ -102,7 +111,7 @@ function handle(b){
   if (b.action === 'avail'){ var ak = str(b.k,4); if (KEYS.indexOf(ak) < 0) return {ok:false}; pr.setProperty('av:'+ak, b.v === 'busy' ? 'busy' : 'free'); return {ok:true}; }
   if (b.action === 'plan'){ var pk = str(b.k,4); if (KEYS.indexOf(pk) < 0) return {ok:false}; var pid = newId(); pr.setProperty('item:'+pid, JSON.stringify({k:pk,kind:'act',act:str(b.act,40),s:'plan',t:Date.now()})); return {ok:true,id:pid}; }
   if (b.action === 'remove'){ pr.deleteProperty('item:'+str(b.id,32)); return {ok:true}; }
-  if (b.action === 'restore'){ var rid = str(b.id,32); if (!IDRE.test(rid) || !b.rec || KEYS.indexOf(str(b.rec.k,4)) < 0) return {ok:false}; pr.setProperty('item:'+rid, JSON.stringify(b.rec).slice(0,8000)); return {ok:true}; }
+  if (b.action === 'restore'){ var rid = str(b.id,32); if (!IDRE.test(rid) || !b.rec || !ksOf(b.rec).length) return {ok:false}; pr.setProperty('item:'+rid, JSON.stringify(b.rec).slice(0,8000)); return {ok:true}; }
   if (b.action === 'idea_add'){ var x = b.rec || {}, nx = {name:str(x.name,60).trim(),where:str(x.where,60),when:str(x.when,60),why:str(x.why,160),t:Date.now()}; if (!nx.name) return {ok:false}; var iid = newId(); pr.setProperty('idea:'+iid, JSON.stringify(nx)); return {ok:true,id:iid}; }
   if (b.action === 'idea_del'){ pr.deleteProperty('idea:'+str(b.id,32)); return {ok:true}; }
   return {ok:false,error:'unknown action'};
@@ -112,16 +121,16 @@ function siteLine(){ var u = cfg('SITE_URL',''); return u ? '\n\nOpen the planne
 
 function notifyOwner(rec, cancelled){
   var to = cfg('OWNER_EMAIL',''); if (!to) return;
-  var when = longLabel(rec.k), subj, body;
+  var when = whenText(rec), subj, body;
   if (cancelled){ subj = rec.who+' cancelled: '+rec.what; body = rec.who+' cancelled "'+rec.what+'" on '+when+'. That time is open again.'; }
-  else if (rec.kind === 'invite'){ subj = 'Invitation from '+rec.who+': '+rec.what; body = rec.who+' invited you to '+rec.what+' on '+when+(rec.time?' at '+rec.time:'')+(rec.where?', '+rec.where:'')+'.'+(rec.note?'\n\nNote: '+rec.note:'')+'\n\nOpen your Requests tab to reply.'; }
-  else { subj = 'New request from '+rec.who+': '+rec.what; body = rec.who+' would like '+rec.what+' on '+when+'.'+(rec.note?'\n\nNote: '+rec.note:'')+'\n\nThe time is held until you approve or decline it in your Requests tab.'; }
+  else if (rec.kind === 'invite'){ subj = 'Invitation from '+rec.who+': '+rec.what; body = rec.who+' invited you to '+rec.what+' on '+when+(rec.time?', '+rec.time:'')+(rec.where?', '+rec.where:'')+'.'+(rec.note?'\n\nNote: '+rec.note:'')+'\n\nOpen your Requests tab to reply.'; }
+  else { subj = 'New request from '+rec.who+': '+rec.what; body = rec.who+' would like '+rec.what+' on '+when+(rec.time?', '+rec.time:'')+'.'+(rec.note?'\n\nNote: '+rec.note:'')+'\n\nThe time is held until you approve or decline it in your Requests tab.'; }
   try { MailApp.sendEmail(to, subj, body + siteLine() + (rec.email ? '\n\nTheir email: '+rec.email : '')); } catch(e){}
 }
 
 function notifyFriend(it){
   if (!it.email) return false;
-  var name = cfg('OWNER_NAME','Vanessa'), when = longLabel(it.k), subj, body, inv = it.kind === 'invite';
+  var name = cfg('OWNER_NAME','Vanessa'), when = whenText(it), subj, body, inv = it.kind === 'invite';
   if (it.s === 'confirmed'){ subj = inv ? name+' is coming to '+it.what : name+' confirmed: '+it.what; body = (inv ? name+' will be at '+it.what+' on '+when+'. ' : name+' confirmed '+it.what+' on '+when+'. ')+'See you then!'; }
   else { subj = inv ? name+' can\'t make '+it.what : name+' can\'t do '+it.what+' then'; body = inv ? name+' can\'t make '+it.what+' on '+when+' this time. Thanks so much for the invite!' : name+' can\'t do '+it.what+' on '+when+'. That time is open again, so pick another one on the planner.'; }
   try { MailApp.sendEmail(it.email, subj, 'Hi '+it.who+',\n\n'+body+siteLine()); return true; } catch(e){ return false; }
