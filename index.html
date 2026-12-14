@@ -204,7 +204,6 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 <h2>Where to find new pop-ups</h2>
 <p class="sub">Brand pop-ups are announced about a week ahead and usually run 1–3 days. Some need an RSVP.</p>
 <ul class="srcs"><li><a href="https://www.nycforfree.co/events">NYC for Free events calendar</a></li><li><a href="https://popupatlas.com/">PopupAtlas live map</a></li><li><a href="https://secretnyc.co/nyc-holiday-markets-2026-christmas-markets-schedule/">Secret NYC markets and pop-ups</a></li><li><a href="https://www.eventbrite.com/d/ny--new-york/pop-up-shop/">Eventbrite pop-up shops</a></li></ul>
-<h2>Email check</h2><p class="sub">Sends a test email to your OWNER_EMAIL and shows the result here.</p><div class="row" style="margin-top:12px"><button class="btn ghost" type="button" id="testmail">Send me a test email</button></div><p class="sub" id="mailres" style="margin-top:10px"></p>
 <p style="margin-top:24px"><button class="link" type="button" id="signout">Sign out of the owner view on this device</button></p>
 <details style="margin-top:20px"><summary>Sources for hours and prices</summary><p class="sub" style="font-size:14px">Found Dec 13, 2026. Confirm before booking.</p><ul class="srcs" id="srcs"></ul></details>
 </section>
@@ -556,8 +555,6 @@ document.addEventListener('click',async e=>{
  if(b.id==='pv-exit'){owner=true;render();window.scrollTo(0,0);return}
  if(b.id==='addpop'){openSheet(`<h2 id="sh-t">Save a pop-up</h2><p class="note">It joins your ideas, and friends can pick it.</p><form id="pform" class="list"><label class="field"><span>Name</span><input id="p-name" required maxlength="60" placeholder="e.g. Free matcha pop-up"></label><label class="field"><span>Where</span><input id="p-where" maxlength="60" placeholder="e.g. SoHo, 120 Spring St"></label><label class="field"><span>When</span><input id="p-when" maxlength="60" placeholder="e.g. Dec 29–30, 11am–6pm"></label><label class="field"><span>Notes</span><input id="p-why" maxlength="160" placeholder="Freebies, RSVP link"></label><button class="cta" type="submit">Save</button></form>`);return}
  if(b.id==='req'){submitReq();return}
- if(b.id==='testmail'){const r=$('mailres');r.textContent='Sending…';let j={};try{j=await api({action:'test_email',key:KEY})}catch(e){j={error:'Could not reach the backend.'}}
-  r.textContent=j.ok?'Sent to '+j.sentTo+'. Check your inbox and spam folder.':j.error==='unknown action'?'Your backend is running older code. Paste the latest Code.gs and deploy a new version.':'Email failed: '+(j.error||'unknown error');return}
  if(b.id==='signout'){try{localStorage.removeItem('nyckey')}catch(e){}location.reload();return}
  if(d.nudge){copy(d.nudge,'Copied. Paste it into your text to Vanessa.');return}
 });
@@ -592,7 +589,7 @@ function setRO(msg){readOnly=true;const n=$('ro');n.textContent=msg;n.hidden=fal
 let refreshing=false;
 async function refresh(){if(refreshing||API.startsWith('PASTE'))return;refreshing=true;
  try{
-  if(realOwner){const j=await api({action:'admin_state',key:KEY});if(j.ok){items=j.items||{};avail=j.avail||{};if(j.lastMailError&&$('mailres')&&!$('mailres').textContent)$('mailres').textContent='Last email problem: '+j.lastMailError;CUS=Object.entries(j.ideas||{}).map(([id,x])=>({id:'c_'+id,...x})).sort((a,b)=>a.t-b.t);rebuild()}}
+  if(realOwner){const j=await api({action:'admin_state',key:KEY});if(j.ok){items=j.items||{};avail=j.avail||{};CUS=Object.entries(j.ideas||{}).map(([id,x])=>({id:'c_'+id,...x})).sort((a,b)=>a.t-b.t);rebuild()}}
   const g=await (await fetch(API+'?action=mine&ids='+encodeURIComponent([...mine].join(',')))).json();
   if(g.ok){PUB=g;
    if(g.v!==2){oldBackend=true;if(realOwner&&!warned){warned=true;toast('Your Google backend needs the new Code.gs (see the README). Bookings are paused until then.')}if(!readOnly)setRO('Vanessa is updating the planner. Check back in a few minutes.')}
