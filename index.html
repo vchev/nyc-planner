@@ -59,6 +59,7 @@ h2{font-size:22px;line-height:1.2;margin:34px 0 14px;font-weight:700;letter-spac
 .k-market{background:light-dark(#fde8ec,#3a1820);color:#b4233c}
 .k-food{background:light-dark(#fff0dc,#3a2a12);color:#c25e00}
 .k-show{background:light-dark(#ece9ff,#241f45);color:#5b4bd6}
+.k-drink{background:light-dark(#efe7ff,#2a1f40);color:#7a3fc8}.k-cafe{background:light-dark(#f3ebe2,#2e241b);color:#8a5a2b}
 .k-sight{background:light-dark(#e3f1fb,#122b3d);color:#1d6fa8}
 :root:not([data-theme=light]) .k-market{color:light-dark(#b4233c,#ff8fa3)}
 .field{display:grid;gap:6px;margin-top:14px}
@@ -150,7 +151,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 <div id="hangbits">
 <h2>What do you want to do?</h2>
 <div class="tiles" id="cyo" role="group" aria-label="Plan type"></div>
-<h2 style="font-size:18px;margin-top:26px">Or pick one of Vanessa's ideas</h2>
+<h2 style="font-size:18px;margin-top:26px" id="picks-h">Or pick one of Vanessa's ideas</h2>
 <div class="rail" id="picks"></div>
 </div>
 <div id="invbits" hidden>
@@ -247,6 +248,90 @@ const HOL=[
 {id:'ferry',name:'Staten Island Ferry at night',tags:['Lower Manhattan','Free, runs 24/7','Any day'],why:'Free 25-minute ride each way with the skyline and the Statue of Liberty. Stay on the boat, or ride back on the next one.',fit:(i,s)=>s==='ev'?'Skyline at night':'Runs all day'},
 {id:'nyeR',name:'NYE fireworks in Central Park',tags:['Central Park','Free','Dec 31 midnight'],why:'Skip the Times Square pen. Central Park has the Midnight Run with fireworks at midnight, and it\'s free to watch.',fit:(i,s,d,x)=>x==='nye'&&s==='ev'?'Midnight':''}
 ];
+/* Ideas from Vanessa's Michelin research (Dec 2026), within ~30 min of Two Bridges. */
+const TIMES={
+ meal:s=>s==='am'?'Lunch':s==='ev'?'Dinner':'',
+ dinner:s=>s==='ev'?'Dinner':'',
+ brunch:s=>s==='am'?'Brunch':s==='pm'?'Late lunch':'',
+ cafe:s=>s==='am'?'Morning coffee':s==='pm'?'Afternoon':'',
+ bar:s=>s==='ev'?'Evening':'',
+ allday:s=>'Open',
+ una:(s,d)=>s==='ev'&&(d===4||d===5||d===6)?'Thu–Sat dinner':'',
+ goto:(s,d)=>s==='ev'?(d===1?'Evening':'$12 martinis 5–6pm'):'',
+ hh:s=>s==='pm'?'$1 oysters till 7pm':s==='ev'?'$1 oysters till 7pm':''
+};
+const N=(id,name,grp,kind,cats,area,price,why,t)=>({id,name,grp,kind,cats,area,tags:[area,price],why,
+ fit:(i,s,d,x)=>{const h=TIMES[t](s,d);return h&&x?h+' · check holiday hours':h}});
+const D='Dinner',DR='Drinks',C='Coffee or brunch',DS='Dessert';
+const NEW=[
+N('tolo','Tolo','home','food',[D,DR],'Chinatown · East Broadway F','Bib · $$','Chinese small plates and serious natural wine, right off the East Broadway stop. The top pick near home.','dinner'),
+N('dhamaka','Dhamaka','home','food',[D],'Essex Market · Delancey St F','Bib · $$','Bold regional Indian. Go with friends and order widely.','meal'),
+N('una','Una Pizza Napoletana','home','food',[D],'Lower East Side','Bib · $$','Arguably the best Neapolitan pizza in the US. Open Thu–Sat only, and reservations go fast.','una'),
+N('e8282','8282','home','food',[D],'Lower East Side','Bib','Intimate Korean fusion. Good date-night value.','dinner'),
+N('russ','Russ & Daughters Cafe','home','cafe',[C],'Lower East Side · Orchard St','Bib','Smoked fish, bagels and bialys. The best brunch-y Michelin pick nearby.','brunch'),
+N('ddgg','Dim Sum Go Go','home','food',[C,D],'Chinatown · 5 East Broadway','Bib · $','The closest dim sum Bib to the F.','meal'),
+N('nyonya','Nyonya','home','food',[D],'Grand St','Bib · $','Malaysian, and one of the cheapest Bibs in the city.','meal'),
+N('potluck','Potluck Club','home','food',[D],'Chinatown','Bib','Cantonese-American. A fun group dinner.','dinner'),
+N('sami','Sami & Susu','home','food',[D],'Lower East Side · Orchard St','Bib','Mediterranean.','dinner'),
+N('katz','Katz\'s Delicatessen','home','food',[D,C],'Lower East Side · Houston St','Bib · $$','The deli icon. Go off-hours, and don\'t lose your ticket.','allday'),
+N('cervo','Cervo\'s','home','food',[D,DR],'Lower East Side','Bib · $$$','Iberian seafood. A Bib, but Michelin prices it $$$, so it\'s the near-miss splurge.','dinner'),
+N('golden','Golden Diner','near','cafe',[C,DS],'Two Bridges','Not Michelin','Honey-butter pancakes and the Chinatown egg sando.','brunch'),
+N('wayla','Wayla','near','food',[D],'Lower East Side','Not Michelin','Thai, with a courtyard.','dinner'),
+N('wildair','Wildair','near','drink',[DR,D],'Lower East Side','Not Michelin','Natural wine and small plates.','dinner'),
+N('gitane','Café Gitane','cafe','cafe',[C],'Two Bridges · 162 East Broadway','Café','Just reopened in Oct 2026. French-Moroccan: avocado toast, couscous, and now cocktails.','cafe'),
+N('banh','Bánh by Lauren','cafe','cafe',[C,DS],'Two Bridges','Bakery','Vietnamese-French bakery: pandan honeycomb cake, Chinese-sausage scone, Lime Drip coffee. Pair it with Golden Diner for the perfect Two Bridges morning.','cafe'),
+N('kossar','Kossar\'s','cafe','cafe',[C],'Lower East Side','Bakery','A classic LES bialy and bagel run.','cafe'),
+N('clinton','Clinton St. Baking Co.','cafe','cafe',[C,DS],'Lower East Side','Café','A classic LES brunch.','brunch'),
+N('supermoon','Supermoon Bakehouse','cafe','cafe',[DS,C],'Lower East Side','Bakery','A Lower East Side bakery run.','cafe'),
+N('meilai','Mei Lai Wah','cafe','cafe',[C,DS],'Chinatown','Bakery','A classic Chinatown bakery run.','cafe'),
+N('attaboy','Attaboy','bar','drink',[DR],'Lower East Side','Bar','No menu: tell them what you like. #37 on North America\'s 50 Best Bars 2026.','bar'),
+N('dcp','Double Chicken Please','bar','drink',[DR],'Lower East Side','Bar','Cocktails that taste like dishes, like Cold Pizza and Japanese Cold Noodle. #35 in North America 2026. Book The Coop.','bar'),
+N('goto','Bar Goto','bar','drink',[DR],'Lower East Side','Bar','Japanese cocktails, with a $12 martini happy hour 5–6pm Tue–Sun.','goto'),
+N('tenbells','The Ten Bells','bar','drink',[DR],'Lower East Side','Bar','Natural wine and $1 oysters until 7pm.','hh'),
+N('chucho','Bar Chucho','bar','drink',[DR],'Two Bridges','Bar','The closest good bar to home.','bar'),
+N('b169','169 Bar','bar','drink',[DR],'Two Bridges · East Broadway','Dive bar','A cheap dive on East Broadway.','bar'),
+N('banhanhem','Bánh Anh Em','up','food',[D,C],'East Village · 2 Av F','Bib · $','Vietnamese. Queue early, no reservations.','meal'),
+N('cheli','Che Li','up','food',[D],'East Village · 2 Av F','Bib · $$','Shanghainese.','meal'),
+N('myanmar','Little Myanmar','up','food',[D],'East Village · 2 Av F','Bib · $','Burmese.','meal'),
+N('mala','Málà Project','up','food',[D],'East Village · 2 Av F','Bib · $$','Sichuan dry pot.','meal'),
+N('momo','Momofuku Noodle Bar','up','food',[D],'East Village · 2 Av F','Bib · $$','Noodles and buns.','meal'),
+N('noreetuh','Noreetuh','up','food',[D],'East Village · 2 Av F','Bib · $$','Hawaiian.','dinner'),
+N('ruffian','Ruffian','up','drink',[D,DR],'East Village · 2 Av F','Bib · $$','Wine and small plates.','dinner'),
+N('sobaya','Sobaya','up','food',[D],'East Village · 2 Av F','Bib · $','Soba.','meal'),
+N('soda','Soda Club','up','food',[D,DR],'East Village · 2 Av F','Bib · $$','Vegan Italian-American.','dinner'),
+N('superiority','Superiority Burger','up','food',[D],'East Village · 2 Av F','Bib · $','Vegetarian burgers and diner food.','meal'),
+N('yellowrose','Yellow Rose','up','food',[D],'East Village · 2 Av F','Bib · $$','Tex-Mex.','meal'),
+N('charlie','C as in Charlie','up','food',[D],'NoHo · Broadway-Lafayette F','Bib · $','Southern-Korean.','dinner'),
+N('thaidiner','Thai Diner','up','food',[D,C],'Nolita · Broadway-Lafayette F','Bib','Thai comfort food.','meal'),
+N('pinch','Pinch Chinese','up','food',[D,C],'SoHo · Broadway-Lafayette F','Bib · $$','Chinese, known for soup dumplings.','meal'),
+N('laliko','Laliko','up','food',[D],'West Village · W 4 St F','Bib · $$','Georgian.','dinner'),
+N('naminori','Nami Nori','up','food',[D],'West Village · W 4 St F','Bib · $','Temaki hand rolls.','meal'),
+N('ladong','La Dong','up','food',[D],'Union Square area · 14 St F','Bib · $','Vietnamese.','meal'),
+N('coqodaq','Coqodaq','up','food',[D],'Flatiron · 23 St F','Bib','Korean fried chicken.','meal'),
+N('chodanggol','Cho Dang Gol','up','food',[D],'Koreatown · 34 St F','Bib · $','Korean, known for house-made tofu.','meal'),
+N('hangawi','HanGawi','up','food',[D],'Koreatown · 34 St F','Bib','Vegetarian Korean.','meal'),
+N('peppercorn','Peppercorn Station','up','food',[D],'Midtown · 34 St F','Bib · $$','Sichuan.','meal'),
+N('tonchin','Tonchin','up','food',[D],'Midtown · 34 St F','Bib · $','Tokyo-style ramen.','meal'),
+N('jeju','Jeju Noodle Bar','star','food',[D],'West Village · W 4 St F','1 star · cheapest star','The cheapest star in NYC. Gochu ramyun is around $25–28 if you order carefully.','dinner'),
+N('casamono','Casa Mono','star','food',[D],'Gramercy · 14 St F','1 star','À la carte, mains about $29–46, so $60–85 a person is doable.','dinner'),
+N('estela','Estela','star','food',[D],'Nolita · Broadway-Lafayette F','1 star','À la carte, mains about $29–46.','dinner'),
+N('crownshy','Crown Shy','star','food',[D],'Financial District','1 star','À la carte, mains about $29–46.','dinner'),
+N('semma','Semma','star','food',[D],'West Village · W 4 St F','1 star','South Indian. À la carte, mains about $29–46.','dinner'),
+N('shmone','Shmoné','star','food',[D],'West Village · W 4 St F','1 star','À la carte, mains about $29–46.','dinner'),
+N('dirtcandy','Dirt Candy','star','food',[D],'Lower East Side','1 star · $118 tasting','Vegetarian tasting menu, no tipping. A walkable splurge.','dinner'),
+N('sixty3','Sixty Three Clinton','star','food',[D],'Lower East Side','1 star · $130 tasting','A walkable splurge.','dinner'),
+N('corima','Corima','star','food',[D],'Lower East Side','1 star · $140 tasting','Mexican tasting menu. A walkable splurge.','dinner'),
+N('bridges','Bridges','star','food',[D],'Chinatown','1 star','Mains about $57. A walkable splurge.','dinner'),
+N('untable','Untable','bk','food',[D],'Carroll Gardens · Carroll St F','Bib · $$','Thai.','dinner'),
+N('haenyeo','Haenyeo','bk','food',[D],'Park Slope · 7 Av F','Bib · $$','Korean.','dinner'),
+N('lore','LORE','bk','food',[D],'Park Slope · 7 Av F','Bib · $$','Southeast Asian and Indian-inflected.','dinner'),
+N('runnerup','Runner Up','bk','food',[D],'Park Slope · 7 Av F','Bib · $$','Seasonal American.','dinner'),
+N('vato','Vato','bk','food',[C,D],'Park Slope · 7 Av F','Michelin Recommended','Daytime Mexican tortilleria from the Corima team. Could be upgraded at this year\'s awards.','brunch')
+];
+const GROUPS=[['home','Near home: Michelin Bibs'],['near','Near home: not Michelin'],['cafe','Cafés and bakeries'],['bar','Bars'],['up','Up the F: Bibs'],['bk','Down the F: Brooklyn'],['star','Michelin stars, for a treat']];
+const OLDCATS={rice:[D],dim:[C,D],mhe:['Show or museum'],masq:['Show or museum'],oma:[D],oys:[DR],bp:['A walk'],cc:['A walk'],hs:['A walk'],chel:['A walk'],grd:['Something else'],rock:['A walk'],gct:['A walk','Show or museum'],ferry:['A walk'],nyeR:['Something else']};
+const catsOf=a=>a.cats||OLDCATS[a.id]||(a.cus?['A walk','Something else']:['Something else']);
+
 const SRC=[
 ['Rice Thief on Yelp (hours, July 2026)','https://www.yelp.com/biz/rice-thief-long-island-city'],
 ['Rice Thief on Toast','https://www.toasttab.com/local/rice-thief-lic-3937-30th-street/r-1b7938ea-0712-40a0-91c2-e0c51fe714bd'],
@@ -269,14 +354,16 @@ const SRC=[
 ['Holiday calendar 2026 (Bryant Park, Radio City dates)','https://yourvippass.com/christmas-in-new-york-city-2026-holiday-calendar/'],
 ['NYC holiday guide 2026','https://www.aboutandout.com/p/the-nyc-holiday-guide-2026']];
 const KIND={rice:'food',dim:'food',oma:'food',oys:'food',mhe:'show',masq:'show',bp:'market',cc:'market',hs:'market',chel:'market'};
-const kind=a=>a.cus?'market':KIND[a.id]||'sight';
+const kind=a=>a.kind||(a.cus?'market':KIND[a.id]||'sight');
 const ICON={
 market:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M8 24l6-12h36l6 12"/><path d="M8 24c0 4 3 6 6 6s6-2 6-6c0 4 3 6 6 6s6-2 6-6c0 4 3 6 6 6s6-2 6-6c0 4 3 6 6 6s6-2 6-6"/><path d="M12 30v22h40V30"/><rect x="26" y="38" width="12" height="14"/></svg>',
 food:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M8 32h48c0 12-10 20-24 20S8 44 8 32z"/><path d="M24 26c0-4 4-4 4-8M34 26c0-4 4-4 4-8"/><path d="M44 10l-6 18M52 12l-10 16"/></svg>',
 show:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M8 18h48v8a6 6 0 000 12v8H8v-8a6 6 0 000-12z"/><path d="M40 18v28" stroke-dasharray="3 4"/><path d="M20 28l3 6 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z" stroke-width="2.5"/></svg>',
-sight:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M32 6l10 16H22z"/><path d="M32 16l13 18H19z"/><path d="M32 28l16 20H16z"/><path d="M32 48v10"/><circle cx="26" cy="38" r="1.5" fill="currentColor"/><circle cx="38" cy="30" r="1.5" fill="currentColor"/></svg>'};
+sight:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M32 6l10 16H22z"/><path d="M32 16l13 18H19z"/><path d="M32 28l16 20H16z"/><path d="M32 48v10"/><circle cx="26" cy="38" r="1.5" fill="currentColor"/><circle cx="38" cy="30" r="1.5" fill="currentColor"/></svg>',
+drink:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M12 12h40L32 34z"/><path d="M32 34v18M22 54h20"/><path d="M44 8l-6 10"/><circle cx="37" cy="20" r="2.5" fill="currentColor"/></svg>',
+cafe:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M12 24h34v14a14 14 0 01-14 14h-6a14 14 0 01-14-14z"/><path d="M46 28h4a6 6 0 010 12h-5"/><path d="M22 10c0 4 4 4 4 8M32 10c0 4 4 4 4 8"/><path d="M8 58h44"/></svg>'};
 let CUS=[],ALL=[],byId={};
-const rebuild=()=>{const c=CUS.map(x=>({id:x.id,name:x.name,tags:[x.where||'Your find',x.when||'Check dates'],why:x.why||'',cus:1,fit:()=>x.when||'Your find'}));ALL=[...HOL,...c,...MINE];byId=Object.fromEntries(ALL.map(a=>[a.id,a]))};rebuild();
+const rebuild=()=>{const c=CUS.map(x=>({id:x.id,name:x.name,tags:[x.where||'Your find',x.when||'Check dates'],why:x.why||'',cus:1,fit:()=>x.when||'Your find'}));ALL=[...MINE,...NEW,...HOL,...c];byId=Object.fromEntries(ALL.map(a=>[a.id,a]))};rebuild();
 const flag=i=>i===5?'nye':i===6?'ny':'';
 const hint=(a,i,s)=>a.fit(i,s,DAYS[i][2],flag(i));
 const bad=t=>!t||/closed|dark|paused|over/i.test(t);
@@ -285,7 +372,7 @@ const label=i=>`${DOW[DAYS[i][2]]} ${DAYS[i][1]} ${DAYS[i][0]}`;
 const longLabel=k=>{const i=+k[0],s=k.slice(1);return `${DOWL[DAYS[i][2]]}, ${DAYS[i][1]} ${DAYS[i][0]} (${SL[s].toLowerCase()})`};
 const when=k=>`${label(+k[0])} · ${SHORT[k.slice(1)]}`;
 const KEYS=DAYS.flatMap((d,i)=>SLOTS.map(([s])=>i+s));
-const area=a=>MINE.includes(a)?a.tags[1]:a.tags[0];
+const area=a=>a.area||(MINE.includes(a)?a.tags[1]:a.tags[0]);
 const short=a=>a.name.split(' (')[0];
 const CYO=['Dinner','Drinks','Coffee or brunch','Dessert','A walk','Show or museum','Something else'];
 
@@ -348,11 +435,13 @@ function renderFriend(){
  if(F.idea&&tk[F.idea])F.idea=null;
  $('cyo').innerHTML=CYO.map(c=>`<button type="button" class="chip" data-cyo="${c}" aria-pressed="${F.cat===c}">${c}</button>`).join('');
  const k=F.day!=null&&F.slot?F.day+F.slot:null;
- const av2=ALL.filter(a=>!tk[a.id]);
+ const pool=F.cat&&F.cat!=='Something else'?ALL.filter(a=>catsOf(a).includes(F.cat)):ALL;
+ const av2=pool.filter(a=>!tk[a.id]);
+ $('picks-h').textContent=F.cat&&F.cat!=='Something else'?`Vanessa's ${({'A walk':'walking','Show or museum':'show and museum','Coffee or brunch':'coffee and brunch'})[F.cat]||F.cat.toLowerCase()} ideas (${av2.length})`:`Or pick one of Vanessa's ideas (${av2.length})`;
  av2.sort((a,b)=>k?(bad(hint(a,F.day,F.slot))-bad(hint(b,F.day,F.slot))):0);
  $('picks').innerHTML=av2.length?av2.map(a=>{const h=k?hint(a,F.day,F.slot):'';const off=k&&bad(h);
-  return `<button type="button" class="pcard" data-idea="${a.id}" aria-pressed="${F.idea===a.id}" style="${off?'opacity:.5':''}"><div class="art k-${kind(a)}">${ICON[kind(a)]}${k?`<span class="badge">${esc(off?'Not then':h)}</span>`:''}${F.idea===a.id?'<span class="sel">✓</span>':''}</div><span><b>${esc(short(a))}</b><small>${esc(area(a))}</small><span class="more" data-info="${a.id}">Details</span></span></button>`}).join(''):'<p class="sub">Every idea is taken. Plan your own!</p>';
- $('f-what-l').textContent=F.cat?`Where or what? (optional)`:F.idea?'Anything to add? (optional)':"What's the plan?";
+  return `<button type="button" class="pcard" data-idea="${a.id}" aria-pressed="${F.idea===a.id}" style="${off?'opacity:.5':''}"><div class="art k-${kind(a)}">${ICON[kind(a)]}${k?`<span class="badge">${esc(off?'Not then':h)}</span>`:''}${F.idea===a.id?'<span class="sel">✓</span>':''}</div><span><b>${esc(short(a))}</b><small>${esc(area(a))}${a.tags&&a.grp?' · '+esc(a.tags[1]):''}</small><span class="more" data-info="${a.id}">Details</span></span></button>`}).join(''):'<p class="sub">Every idea is taken. Plan your own!</p>';
+ $('f-what-l').textContent=F.idea?'Anything to add? (optional)':F.cat?`Your own ${F.cat.toLowerCase()} idea, or pick one above`:"What's the plan?";
  /* summary */
  const what=inv?$('i-what').value.trim():planName();
  $('req').textContent=inv?'Send invite':'Request';
@@ -389,7 +478,7 @@ function renderOwner(){
   return `<div class="slotrow"><span class="sn">${SHORT[s]}</span><span class="sv">${val}</span>${editing?`<button type="button" class="sw" role="switch" data-k="${k}" aria-checked="${v==='free'}" aria-label="${label(i)} ${SHORT[s]} free"></button>`:'<span></span>'}</div>`}).join('')+`</div>`).join('');
  /* ideas */
  const tk=takenMap();
- const grp=[['Markets and free',HOL],['Your finds',ALL.filter(a=>a.cus)],['Food and shows',MINE]];
+ const grp=[['Your picks',MINE],...GROUPS.map(([g,n])=>[n,NEW.filter(a=>a.grp===g)]),['Markets and free',HOL],['Your finds',ALL.filter(a=>a.cus)]];
  $('ideagroups').innerHTML=grp.filter(g=>g[1].length).map(([n,arr])=>`<h2>${n}</h2><div class="igrid">${arr.map(a=>`<button type="button" class="pcard" data-info="${a.id}"><div class="art k-${kind(a)}">${ICON[kind(a)]}${tk[a.id]?'<span class="badge">Booked</span>':''}</div><span><b>${esc(short(a))}</b><small>${esc(area(a))}</small>${tk[a.id]?`<small class="taken">${esc(when(tk[a.id].k))}</small>`:''}</span></button>`).join('')}</div>`).join('');
 }
 function setTab(t){tab=t;['req','cal','ideas'].forEach(x=>{$('t-'+x).hidden=x!==t;document.querySelector(`[data-tab=${x}]`).setAttribute('aria-selected',x===t)});window.scrollTo(0,0)}
@@ -408,8 +497,8 @@ document.addEventListener('click',async e=>{
  if(d.mode){mode=d.mode;F.slot=null;render();return}
  if(d.day!==undefined){F.day=+d.day;F.slot=null;render();return}
  if(d.slot){F.slot=d.slot;render();return}
- if(d.cyo){F.cat=F.cat===d.cyo?null:d.cyo;if(F.cat)F.idea=null;render();return}
- if(d.idea){F.idea=F.idea===d.idea?null:d.idea;if(F.idea)F.cat=null;render();return}
+ if(d.cyo){F.cat=F.cat===d.cyo?null:d.cyo;if(F.cat&&F.idea&&!catsOf(byId[F.idea]).includes(F.cat))F.idea=null;render();$('picks').scrollLeft=0;return}
+ if(d.idea){F.idea=F.idea===d.idea?null:d.idea;render();return}
  if(d.choose){F.idea=d.choose;F.cat=null;closeSheet();render();toast('Picked '+short(byId[d.choose]));return}
  if(d.tab)return setTab(d.tab);
  if(d.k){if(!owner)return;const k=d.k,pv=avail[k];hist.push(()=>putAvail(k,pv||DEF(k)));putAvail(k,av(k)==='free'?'busy':'free');return}
