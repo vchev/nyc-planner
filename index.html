@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NYC holiday week plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#222222,#f2f2f2);--mute:light-dark(#6a6a6a,#a9a9a9);--line:light-dark(#e6e6e6,#2e2e2e);--soft:light-dark(#f7f7f7,#1c1c1c);--acc:#b4233c;--acci:light-dark(#b4233c,#ff6b84);--ok:light-dark(#1f7a4d,#5fd39a);--okb:light-dark(#e8f6ee,#123522);--wait:light-dark(#8a5a00,#ffc65c);--waitb:light-dark(#fff4dc,#3a2a08);--sh:0 6px 20px light-dark(#0000001a,#00000066)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:120px}
+button{font:inherit;color:inherit}
+a{color:var(--acci)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-left,0px))}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px}
+.brand{white-space:nowrap;font-weight:800;font-size:17px;letter-spacing:-.01em}
+.brand span{color:var(--acci)}
+.dot{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.dot i{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.dot.on i{background:var(--ok)}
+.link{background:none;border:0;padding:10px 4px;min-height:44px;font-weight:600;text-decoration:underline;cursor:pointer;font-size:14px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.08;letter-spacing:-.02em;margin:28px 0 6px;font-weight:800}
+h2{font-size:22px;line-height:1.2;margin:34px 0 14px;font-weight:700;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0;max-width:56ch}
+.rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;margin:0 -2px;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.rail>*{scroll-snap-align:start;flex:none}
+.date{width:84px;padding:12px 8px;border:1px solid var(--line);border-radius:16px;background:var(--bg);cursor:pointer;text-align:center;display:grid;gap:2px}
+.date small{font-size:13px;color:var(--mute)}
+.date b{font-size:28px;line-height:1.1;font-weight:700}
+.date em{font-style:normal;font-size:12px;font-weight:600;color:var(--ok)}
+.date[aria-pressed=true]{border:2px solid var(--ink);padding:11px 7px}
+.date:disabled{opacity:.4;cursor:default}
+.date:disabled em{color:var(--mute)}
+.date .tag{font-size:12px;color:var(--acci);font-weight:600}
+.times{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.time{min-height:64px;border:1px solid var(--line);border-radius:14px;background:var(--bg);cursor:pointer;display:grid;place-content:center;gap:2px;padding:8px}
+.time b{font-size:15px}.time small{font-size:12px;color:var(--mute)}
+.time[aria-pressed=true]{border:2px solid var(--ink);background:var(--soft)}
+.time:disabled{opacity:.45;cursor:default;text-decoration:line-through}
+.seg{display:inline-grid;grid-template-columns:1fr 1fr;margin-top:20px;border:1px solid var(--line);border-radius:99px;padding:4px;gap:4px;max-width:100%}.seg button{border:0;background:none;min-height:44px;padding:0 16px;border-radius:99px;font-weight:600;font-size:15px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.hintline{color:var(--mute);font-size:14px;margin:10px 0 0}
+.tiles{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:99px;background:var(--bg);cursor:pointer;font-weight:600;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pcard{width:232px;border-radius:16px;background:var(--bg);text-align:left;padding:0;border:0;cursor:pointer;display:grid;gap:8px}
+.pcard .art{height:132px;border-radius:16px;display:grid;place-items:center;position:relative;overflow:hidden}
+.pcard .art svg{width:64px;height:64px}
+.pcard[aria-pressed=true] .art{outline:3px solid var(--ink);outline-offset:-3px}
+.pcard .badge{position:absolute;left:10px;top:10px;background:var(--bg);color:var(--ink);font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;box-shadow:var(--sh)}
+.pcard .sel{position:absolute;right:10px;top:10px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800}
+.pcard b{font-size:15px;line-height:1.3;display:block}
+.pcard small{color:var(--mute);font-size:13px;display:block}
+.pcard .more{font-size:13px;font-weight:600;text-decoration:underline;color:var(--ink)}
+.k-market{background:light-dark(#fde8ec,#3a1820);color:#b4233c}
+.k-food{background:light-dark(#fff0dc,#3a2a12);color:#c25e00}
+.k-show{background:light-dark(#ece9ff,#241f45);color:#5b4bd6}
+.k-sight{background:light-dark(#e3f1fb,#122b3d);color:#1d6fa8}
+:root:not([data-theme=light]) .k-market{color:light-dark(#b4233c,#ff8fa3)}
+.field{display:grid;gap:6px;margin-top:14px}
+.field span{font-size:14px;font-weight:600}
+input,textarea,select{font:inherit;font-size:16px;min-height:52px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg);color:var(--ink);width:100%}
+textarea{min-height:80px;resize:vertical}
+input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.bar .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:78px}
+.bar .sum{display:grid;font-size:14px;line-height:1.35}
+.bar .sum b{font-size:15px}
+.bar .sum small{color:var(--mute)}
+.cta{min-height:52px;padding:0 26px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;font-size:16px;cursor:pointer;flex:none}
+.cta:disabled{background:var(--line);color:var(--mute);cursor:default}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--ink);border-radius:10px;background:var(--bg);cursor:pointer;font-weight:600;font-size:15px;text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;justify-content:center}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.ghost{border-color:var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.card{border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:10px;background:var(--bg)}
+.card.raise{box-shadow:var(--sh);border-color:transparent}
+.card h3{margin:0;font-size:17px;line-height:1.3}
+.meta{color:var(--mute);font-size:14px}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px}
+.p-wait{background:var(--waitb);color:var(--wait)}.p-ok{background:var(--okb);color:var(--ok)}.p-no{background:var(--soft);color:var(--mute)}.p-new{background:var(--acc);color:#fff}
+.list{display:grid;gap:12px}
+.empty{color:var(--mute);border:1px dashed var(--line);border-radius:16px;padding:22px;text-align:center}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs .wrap{display:grid;grid-template-columns:repeat(3,1fr)}
+.tab{border:0;background:none;min-height:64px;cursor:pointer;display:grid;place-items:center;gap:2px;font-size:13px;font-weight:600;color:var(--mute);position:relative}
+.tab svg{width:24px;height:24px}
+.tab[aria-selected=true]{color:var(--acci)}
+.tab .n{position:absolute;top:8px;left:calc(50% + 6px);background:var(--acc);color:#fff;font-size:11px;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;padding:0 5px}
+.dayblk{display:grid;gap:8px;padding:16px 0;border-bottom:1px solid var(--line)}
+.dayblk h3{margin:0;font-size:17px}
+.dayblk h3 small{color:var(--acci);font-weight:600;font-size:13px;margin-left:8px}
+.slotrow{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center;min-height:44px}
+.slotrow .sn{color:var(--mute);font-size:14px}
+.slotrow .sv{display:grid;gap:4px}
+.ent{font-weight:600;font-size:15px}
+.ent small{font-weight:400;color:var(--mute)}
+.open{color:var(--ok);font-size:14px;font-weight:600}.busy{color:var(--mute);font-size:14px}
+.sw{width:52px;height:32px;border-radius:16px;border:0;background:var(--line);position:relative;cursor:pointer}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:left .15s}
+.sw[aria-checked=true]{background:var(--ok)}.sw[aria-checked=true]::after{left:23px}
+.igrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:18px}
+.igrid .pcard{width:auto}
+.taken{font-size:13px;color:var(--ok);font-weight:600}
+.backdrop{position:fixed;inset:0;background:#0006;z-index:20}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg);border-radius:20px 20px 0 0;max-height:88vh;overflow-y:auto;padding:8px 0 calc(24px + env(safe-area-inset-bottom,0px))}
+@media(min-width:760px){.sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:min(560px,92vw);border-radius:20px;max-height:86vh}}
+.sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 8px}
+.sheet .in{padding:0 22px;display:grid;gap:14px}
+.sheet h2{margin:6px 0 0}
+.sheet .art{height:150px;border-radius:16px;display:grid;place-items:center}
+.sheet .art svg{width:72px;height:72px}
+.sheet ul{margin:0;padding-left:20px}.sheet li{margin:4px 0}.sheet p{margin:0}
+.sheet .note{color:var(--mute);font-size:14px}
+.x{position:sticky;top:0;float:right;margin:0 14px 0 0;width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);cursor:pointer;font-size:22px;z-index:1}
+.bars{display:grid;gap:6px}.bar2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px;align-items:center;font-size:14px}.bar2 i{display:block;height:10px;border-radius:5px;background:var(--acc)}.bar2 i.lo{background:var(--ok)}
+.done{text-align:center;display:grid;gap:12px;justify-items:center}
+.done .ck{width:64px;height:64px;border-radius:50%;background:var(--okb);color:var(--ok);display:grid;place-items:center;font-size:32px;font-weight:800}
+.preview{background:var(--waitb);color:var(--wait);font-size:14px;font-weight:600}
+.preview .wrap{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:calc(100% - 32px);box-shadow:var(--sh)}
+#toast.on{opacity:1}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.srcs{font-size:14px;padding-left:18px}.srcs li{margin:4px 0}
+@media(prefers-reduced-motion:reduce){#toast,.sw::after{transition:none}}
+@media(max-width:480px){.dot span{display:none}.slotrow{grid-template-columns:6em minmax(0,1fr) auto}}
+</style></head><body>
+<div class="preview" id="pv" hidden><div class="wrap"><span>You're previewing what friends see.</span><button class="link" id="pv-exit" type="button">Back to my view</button></div></div>
+<header class="top"><div class="wrap"><div class="brand">NYC <span>·</span> Dec 26 – Jan 4</div><div class="row" style="align-items:center"><span class="dot" id="sync"><i></i><span>Connecting…</span></span><button class="link" id="pv-go" type="button" hidden>Friend view</button></div></div></header>
+
+<!-- FRIEND VIEW -->
+<main id="fv" hidden><div class="wrap">
+<p class="card" id="ro" hidden style="margin-top:20px;background:var(--waitb);color:var(--wait);border:0;font-weight:600"></p>
+<h1>Plan something with Vanessa</h1>
+<p class="sub">She's in New York for ten days and hasn't been back in a while. Plan a hangout, or invite her to something you're already going to.</p>
+<div class="seg" role="group" aria-label="Type"><button type="button" data-mode="hang" aria-pressed="true">Plan a hangout</button><button type="button" data-mode="inv" aria-pressed="false">Invite her</button></div>
+
+<h2>When?</h2>
+<div class="rail" id="dates" role="group" aria-label="Day"></div>
+<div class="times" id="times" role="group" aria-label="Time of day"></div>
+<p class="hintline" id="timehint">Pick a day to see open times.</p>
+
+<div id="hangbits">
+<h2>What do you want to do?</h2>
+<div class="tiles" id="cyo" role="group" aria-label="Plan type"></div>
+<h2 style="font-size:18px;margin-top:26px">Or pick one of Vanessa's ideas</h2>
+<div class="rail" id="picks"></div>
+</div>
+<div id="invbits" hidden>
+<h2>What's the event?</h2>
+<label class="field"><span>Event</span><input id="i-what" maxlength="80" placeholder="e.g. Holiday party at Jess's"></label>
+<label class="field"><span>Start time</span><input id="i-time" maxlength="40" placeholder="e.g. 8pm, come anytime"></label>
+<label class="field"><span>Where</span><input id="i-where" maxlength="100" placeholder="e.g. East Village, 3rd Ave & 12th"></label>
+</div>
+
+<h2>A few details</h2>
+<label class="field"><span>Your name</span><input id="f-who" maxlength="40" autocomplete="given-name" placeholder="e.g. Wy Ming"></label>
+<label class="field"><span>Your email (optional, to get her answer by email)</span><input id="f-email" type="email" maxlength="120" autocomplete="email" placeholder="you@example.com"></label>
+<label class="field" id="f-what-w"><span id="f-what-l">What's the plan? (optional)</span><input id="f-what" maxlength="80" placeholder="e.g. Dinner at my parents' place"></label>
+<label class="field"><span>Anything else? (optional)</span><textarea id="f-note" maxlength="300" placeholder="Address, time, who else is coming"></textarea></label>
+
+<div id="myplans"></div>
+</div></main>
+<div class="bar" id="fbar" hidden><div class="wrap"><div class="sum" id="fsum"><b>Pick a day</b><small>Then a time and a plan</small></div><button class="cta" id="req" type="button" disabled>Request</button></div></div>
+
+<!-- OWNER VIEW -->
+<main id="ov" hidden><div class="wrap">
+<section id="t-req" role="tabpanel">
+<h1>Requests</h1><p class="sub" id="req-sub"></p>
+<div class="list" id="pending" style="margin-top:20px"></div>
+<h2>Answered</h2><div class="list" id="answered"></div>
+</section>
+<section id="t-cal" role="tabpanel" hidden>
+<h1>Your week</h1>
+<div class="row" style="margin-top:14px"><button class="btn ghost" id="edit" type="button" aria-pressed="false">Edit availability</button><button class="btn ghost" id="undo" type="button" hidden>Undo</button></div>
+<div id="agenda"></div>
+</section>
+<section id="t-ideas" role="tabpanel" hidden>
+<h1>Ideas</h1><p class="sub">Tap one for details, or to put it on your calendar. Friends see the ones nobody has taken yet.</p>
+<div class="row" style="margin-top:16px"><button class="btn pri" id="addpop" type="button">Save a pop-up</button></div>
+<div id="ideagroups"></div>
+<h2>Where to find new pop-ups</h2>
+<p class="sub">Brand pop-ups are announced about a week ahead and usually run 1–3 days. Some need an RSVP.</p>
+<ul class="srcs"><li><a href="https://www.nycforfree.co/events">NYC for Free events calendar</a></li><li><a href="https://popupatlas.com/">PopupAtlas live map</a></li><li><a href="https://secretnyc.co/nyc-holiday-markets-2026-christmas-markets-schedule/">Secret NYC markets and pop-ups</a></li><li><a href="https://www.eventbrite.com/d/ny--new-york/pop-up-shop/">Eventbrite pop-up shops</a></li></ul>
+<p style="margin-top:24px"><button class="link" type="button" id="signout">Sign out of the owner view on this device</button></p>
+<details style="margin-top:20px"><summary>Sources for hours and prices</summary><p class="sub" style="font-size:14px">Found Dec 13, 2026. Confirm before booking.</p><ul class="srcs" id="srcs"></ul></details>
+</section>
+</div></main>
+<nav class="tabs" id="tabs" hidden role="tablist"><div class="wrap">
+<button class="tab" role="tab" data-tab="req" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h4l2 3h4l2-3h4"/><path d="M5 5h14l1 8v6H4v-6z"/></svg>Requests<span class="n" id="badge" hidden></span></button>
+<button class="tab" role="tab" data-tab="cal" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
+<button class="tab" role="tab" data-tab="ideas" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z"/></svg>Ideas</button>
+</div></nav>
+
+<div class="backdrop" id="bd" hidden></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const DAYS=[[26,'Dec',6],[27,'Dec',0],[28,'Dec',1],[29,'Dec',2],[30,'Dec',3],[31,'Dec',4,"New Year's Eve"],[1,'Jan',5,"New Year's Day"],[2,'Jan',6],[3,'Jan',0],[4,'Jan',1]];
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DOWL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const SLOTS=[['am','Morning / lunch'],['pm','Afternoon'],['ev','Evening']];
+const SHORT={am:'Morning',pm:'Afternoon',ev:'Evening'};
+const SUBT={am:'Brunch or lunch',pm:'2–5pm-ish',ev:'Dinner and after'};
+const SL=Object.fromEntries(SLOTS);
+const wk=d=>d>=1&&d<=5;
+const DEF=k=>(k==='9am'||k==='9pm')?'busy':'free';
+const MINE=[
+{id:'rice',name:'Rice Thief',tags:['Korean','Long Island City, Queens','$$'],
+ body:'<p>Korean spot known for raw soy- and chili-marinated seafood (ganjang gejang, the dish nicknamed "rice thief"). 39-37 30th St, LIC, near 39 Av on the N/W, one stop out of Manhattan. (917) 832-7108.</p><ul><li><b>Closed Mondays</b> (Dec 28 and Jan 4)</li><li>Tue–Thu 5–10pm</li><li>Fri 12–10pm</li><li>Sat–Sun 11:30am–10pm</li></ul><p class="note">From Yelp, updated July 2026. Other listings show a 3:15–4:45pm weekend break and later Friday close. Call about Dec 31 and Jan 1. Their East Village spot is now Sinsa.</p>',
+ fit:(i,s,d,x)=>d===1?'Closed':x==='ny'||x==='nye'?'Call first':(d===0||d===6)?'Open':d===5?(s==='am'?'':'Open'):(s==='ev'?'Open 5–10pm':'')},
+{id:'dim',name:'Dim sum in Chinatown',tags:['Cantonese','Manhattan Chinatown','$'],
+ body:'<ul><li><b>Nom Wah Tea Parlor</b>, 13 Doyers St. Open since 1920. You order from a menu instead of carts, so dishes come out fresh. Listed hours are about 10:30am–9pm (10pm Fri–Sat), and there are often lines.</li><li>For the big banquet-hall experience with push carts, try <b>Jing Fong</b> (Centre St). <b>Dim Sum Go Go</b> on East Broadway is calmer.</li></ul><p class="note">Go before 11am or after 2pm to skip the brunch rush. Chinatown is usually open on Jan 1, which makes it a good New Year\'s Day lunch.</p>',
+ fit:(i,s)=>s==='am'?'Brunch, go early':s==='pm'?'Late lunch, shorter lines':''},
+{id:'mhe',name:'Maybe Happy Ending',tags:['Broadway musical','Belasco Theatre, 111 W 44th','from ~$49–65'],
+ body:'<p>The usual week runs Tue–Sun with 2pm matinees and 7–8pm evenings. Holiday-week times shift, so check the official schedule before you pick a day.</p><p><b>Lowest prices found:</b></p><div class="bars">'+
+ [['Rush, day-of','$49',49,1],['Standing room','$49',49,1],['Official site','$51',51],['CityPass','$61',61],['Broadway.com','$65',65],['Mid-Dec weeknight','$71–84',84]].map(r=>`<div class="bar2"><span>${r[0]} <b>${r[1]}</b></span><i class="${r[3]?'lo':''}" style="width:${r[2]/84*100}%"></i></div>`).join('')+
+ '</div><p><b>Cheapest plan:</b> go to the Belasco box office when it opens for $49 rush tickets on a weeknight (Tue 29 or Wed 30). Standing room is $49 for sold-out shows, 2 per person. Dec 26–31 is the busiest week of the year. If rush fails, Sun Jan 3 and the weekday evenings have the lowest prices.</p>',
+ fit:(i,s,d,x)=>d===1?'Usually dark':x==='nye'&&s==='ev'?'Check NYE time':s==='am'?'Box office rush':s==='pm'?((d===3||d===6||d===0)?'Matinee 2–3pm':''):'Evening show 7–8pm'},
+{id:'masq',name:'Masquerade (the "like Sleep No More" show)',tags:['Immersive theater','Midtown','$170–300'],
+ body:'<p>Most likely what your friend meant. Sleep No More closed, and its producers\' next show, <b>Life and Trust</b>, closed in April 2025. <b>Masquerade</b> is a walk-through, masked, immersive <i>Phantom of the Opera</i>. You move through a building and the scenes happen around you. It runs 2 hours with no intermission, ages 13+, and you get a secret password by email the day before.</p><ul><li>Face value $170–300. TodayTix standby is about $178.</li><li>Entry slots are staggered, for example Dec 29 at 7:15 and 8:15pm. Weekends add ~1:15pm.</li><li>Late-Dec resale "from" prices are running $500+, so book early or use standby.</li></ul><p class="note">Other options: <b>The Death of Rasputin</b> (similar walk-through, with dialogue) and Punchdrunk\'s small <b>Viola\'s Room</b>. Check that they are still running.</p>',
+ fit:(i,s,d)=>s==='ev'?'Evening entries':(s==='pm'&&(d===0||d===6))?'~1:15pm entry':''},
+{id:'oma',name:'Omakase under $50',tags:['Sushi','Manhattan','$38–49'],
+ body:'<ul><li><b>Uka Omakase</b>: $38, 10 courses at lunch (2026 guide)</li><li><b>Sushi W</b> (UWS): $38 lunch set, 10 pieces + 2 hand rolls. Dinner starts ~$53, 1-hour seating.</li><li><b>DOMODOMO</b>: $49 omakase with hand roll</li></ul><p class="note">Sub-$50 prices are almost all lunch. Book a weekday lunch, since many counters close or change menus on Jan 1.</p>',
+ fit:(i,s,d,x)=>x==='ny'?'Many closed':s==='am'?'Lunch omakase':''},
+{id:'oys',name:'$1 oyster happy hour',tags:['Oysters','Chelsea / Manhattan','$1 each'],
+ body:'<ul><li><b>Cull &amp; Pistol</b>, Chelsea Market: $1 oysters, weekdays 4–6pm, no order limit. Pairs well with a walk on the High Line.</li><li><b>The Mermaid Inn</b>: $1 East Coast oysters. Weeknights 5:30–7pm, weekends 5–7pm.</li><li><b>Essex</b>, LES, and <b>The Ten Bells</b> ($1 before 7pm)</li></ul><p class="note">Happy hours usually stop on Dec 31 and Jan 1. These deals come from older roundups, so check each bar\'s social posts.</p>',
+ fit:(i,s,d,x)=>x?'Likely paused':s==='pm'&&wk(d)?'Cull & Pistol 4–6pm':s==='ev'?'Mermaid Inn 5–7pm':''}
+];
+const HOL=[
+{id:'bp',name:'Bryant Park Winter Village',tags:['Midtown, 42nd St','Market + free rink','Through Jan 3'],why:'The biggest holiday market still open after Christmas: about 170 glass-box shops and food stalls, plus a free ice rink if you bring skates (or rent). Five minutes from the Belasco.',fit:(i)=>i<=8?'Open':'Shops closed'},
+{id:'cc',name:'Columbus Circle Holiday Market',tags:['Columbus Circle / Central Park','Market','Through Dec 31'],why:'Urbanspace makers market at the corner of Central Park. Mon–Thu 11am–7pm, Fri–Sun 10am–8pm. It closed early on Dec 31 last year. Pair with a walk into the park.',fit:(i,s)=>i>5?'Season over':i===5?(s==='ev'?'Closes early':'Open, closes early'):s==='ev'?'Open until 7–8pm':'Open'},
+{id:'hs',name:'Herald Square Holiday Fair',tags:['Herald Square, 34th St','Market','Through Jan 2'],why:'Smaller outdoor market across from Macy\'s, so you can see the windows at the same time.',fit:(i,s)=>i<=7?(s==='ev'?'Check hours':'Open'):'Season over'},
+{id:'chel',name:'Chelsea Christmas Pop-Up Market',tags:['Chelsea, 518 W 27th St','Free, RSVP','Sun Dec 27, 1–7pm'],why:'Local artists and small brands at The Lobby Bar & Garden. Free entry with a free ticket on Eventbrite; one listing mentions free matcha. Close to the High Line and Cull & Pistol oysters.',fit:(i,s)=>i===1&&s!=='am'?'1–7pm, RSVP free':''},
+{id:'grd',name:'Good Riddance Day',tags:['Listed as SoHo','Free','Mon Dec 28, 11am'],why:'Yearly tradition where you write down the bad memories of the year and shred them. Listed as a free pop-up; the location in the listing looked off, so check it.',fit:(i,s)=>i===2&&s!=='ev'?'From 11am':''},
+{id:'rock',name:'Rockefeller tree, Saks light show and Fifth Ave windows',tags:['Midtown','Free','Evenings'],why:'One walk covers the tree, the Saks light show every few minutes after dark, and the department store windows. A 10-minute walk from the Belasco.',fit:(i,s)=>s==='ev'?'Best after dark':'Windows only'},
+{id:'gct',name:'Holiday Train Show at Grand Central',tags:['Grand Central','Free','About through Feb'],why:'The Transit Museum\'s free model train layout in the terminal. Stop by on the way to dim sum or a Midtown market.',fit:(i,s)=>s==='ev'?'Check hours':'Open daytime'},
+{id:'ferry',name:'Staten Island Ferry at night',tags:['Lower Manhattan','Free, runs 24/7','Any day'],why:'Free 25-minute ride each way with the skyline and the Statue of Liberty. Stay on the boat, or ride back on the next one.',fit:(i,s)=>s==='ev'?'Skyline at night':'Runs all day'},
+{id:'nyeR',name:'NYE fireworks in Central Park',tags:['Central Park','Free','Dec 31 midnight'],why:'Skip the Times Square pen. Central Park has the Midnight Run with fireworks at midnight, and it\'s free to watch.',fit:(i,s,d,x)=>x==='nye'&&s==='ev'?'Midnight':''}
+];
+const SRC=[
+['Rice Thief on Yelp (hours, July 2026)','https://www.yelp.com/biz/rice-thief-long-island-city'],
+['Rice Thief on Toast','https://www.toasttab.com/local/rice-thief-lic-3937-30th-street/r-1b7938ea-0712-40a0-91c2-e0c51fe714bd'],
+['EV Grieve: Rice Thief East Village / Sinsa','https://evgrieve.com/search/label/Rice%20Thief'],
+['Nom Wah Tea Parlor locations','https://www.nomwah.com/locations'],
+['Time Out: Nom Wah Tea Parlor','https://www.timeout.com/newyork/restaurants/nom-wah-tea-parlor'],
+['Maybe Happy Ending schedule, Broadway.com','https://www.broadway.com/shows/maybe-happy-ending/schedule/'],
+['Maybe Happy Ending discounts, rush & standing room','https://bestbroadwaymusicals.com/shows/maybe_happy_ending_musical_on_broadway/'],
+['Maybe Happy Ending, CityPass','https://broadway.citypass.com/new-york/performing-arts-theater/broadway-maybehappy'],
+['Maybe Happy Ending, New York Theatre Guide','https://www.newyorktheatreguide.com/show/41018-maybe-happy-ending-on-broadway'],
+['Masquerade, TodayTix','https://www.todaytix.com/nyc/shows/44745-masquerade'],
+['Masquerade, Broadway.com','https://www.broadway.com/shows/masquerade/'],
+['Life and Trust (closed), TodayTix','https://www.todaytix.com/nyc/shows/41369-life-and-trust'],
+['Time Out: immersive theater in NYC','https://timeout.com/newyork/theater/immersive-theater-in-nyc'],
+['The Infatuation: sushi under $100','https://www.theinfatuation.com/new-york/guides/best-sushi-nyc-under-100'],
+['Best omakase NYC, $38 to $950 (2026)','https://happy-hour.nyc/deals/best-omakase-nyc'],
+['Atly: affordable omakase','https://www.atly.com/united-states/new-york/new-york/best-affordable-omakase'],
+['Metro: oyster happy hours','https://www.metro.us/the-best-oyster-happy-hours-in-nyc/'],
+['Time Out: oyster happy hours','https://www.timeout.com/newyork/restaurants/best-spots-for-oyster-happy-hour-in-nyc'],
+['Holiday calendar 2026 (Bryant Park, Radio City dates)','https://yourvippass.com/christmas-in-new-york-city-2026-holiday-calendar/'],
+['NYC holiday guide 2026','https://www.aboutandout.com/p/the-nyc-holiday-guide-2026']];
+const KIND={rice:'food',dim:'food',oma:'food',oys:'food',mhe:'show',masq:'show',bp:'market',cc:'market',hs:'market',chel:'market'};
+const kind=a=>a.cus?'market':KIND[a.id]||'sight';
+const ICON={
+market:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M8 24l6-12h36l6 12"/><path d="M8 24c0 4 3 6 6 6s6-2 6-6c0 4 3 6 6 6s6-2 6-6c0 4 3 6 6 6s6-2 6-6c0 4 3 6 6 6s6-2 6-6"/><path d="M12 30v22h40V30"/><rect x="26" y="38" width="12" height="14"/></svg>',
+food:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M8 32h48c0 12-10 20-24 20S8 44 8 32z"/><path d="M24 26c0-4 4-4 4-8M34 26c0-4 4-4 4-8"/><path d="M44 10l-6 18M52 12l-10 16"/></svg>',
+show:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M8 18h48v8a6 6 0 000 12v8H8v-8a6 6 0 000-12z"/><path d="M40 18v28" stroke-dasharray="3 4"/><path d="M20 28l3 6 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z" stroke-width="2.5"/></svg>',
+sight:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M32 6l10 16H22z"/><path d="M32 16l13 18H19z"/><path d="M32 28l16 20H16z"/><path d="M32 48v10"/><circle cx="26" cy="38" r="1.5" fill="currentColor"/><circle cx="38" cy="30" r="1.5" fill="currentColor"/></svg>'};
+let CUS=[],ALL=[],byId={};
+const rebuild=()=>{const c=CUS.map(x=>({id:x.id,name:x.name,tags:[x.where||'Your find',x.when||'Check dates'],why:x.why||'',cus:1,fit:()=>x.when||'Your find'}));ALL=[...HOL,...c,...MINE];byId=Object.fromEntries(ALL.map(a=>[a.id,a]))};rebuild();
+const flag=i=>i===5?'nye':i===6?'ny':'';
+const hint=(a,i,s)=>a.fit(i,s,DAYS[i][2],flag(i));
+const bad=t=>!t||/closed|dark|paused|over/i.test(t);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const label=i=>`${DOW[DAYS[i][2]]} ${DAYS[i][1]} ${DAYS[i][0]}`;
+const longLabel=k=>{const i=+k[0],s=k.slice(1);return `${DOWL[DAYS[i][2]]}, ${DAYS[i][1]} ${DAYS[i][0]} (${SL[s].toLowerCase()})`};
+const when=k=>`${label(+k[0])} · ${SHORT[k.slice(1)]}`;
+const KEYS=DAYS.flatMap((d,i)=>SLOTS.map(([s])=>i+s));
+const area=a=>MINE.includes(a)?a.tags[1]:a.tags[0];
+const short=a=>a.name.split(' (')[0];
+const CYO=['Dinner','Drinks','Coffee or brunch','Dessert','A walk','Show or museum','Something else'];
+
+/* Paste your Apps Script web app URL here (README step 3). */
+const API=window.PLANNER_API||'PASTE_YOUR_WEB_APP_URL_HERE';
+let items={},avail={},PUB={blocked:[],busy:[],taken:[],ideas:[]},owner=false,realOwner=false,KEY='',tab='req',editing=false;
+let F={day:null,slot:null,cat:null,idea:null},mode='hang';
+let readOnly=false;
+let mine=new Set();try{mine=new Set(JSON.parse(localStorage.getItem('nycmine')||'[]'))}catch(e){}
+const saveMine=()=>{try{localStorage.setItem('nycmine',JSON.stringify([...mine]))}catch(e){}};
+let seen=0;try{seen=+localStorage.getItem('nycseen')||0}catch(e){}
+const hist=[];
+const $=id=>document.getElementById(id);
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)};
+const sync=(m,on)=>{$('sync').lastElementChild.textContent=m;$('sync').classList.toggle('on',!!on)};
+const LKEY='nycplan2';
+const av=k=>avail[k]||DEF(k);
+const statusOf=(id,it)=>it.kind==='act'?'plan':(it.s||'pending');
+const live=([id,it])=>statusOf(id,it)!=='declined';
+const sorted=()=>Object.entries(items).filter(([,v])=>v&&KEYS.includes(v.k)).sort((a,b)=>KEYS.indexOf(a[1].k)-KEYS.indexOf(b[1].k)||(a[1].t||0)-(b[1].t||0));
+const blocked=k=>owner?(av(k)==='busy'||Object.entries(items).some(e=>e[1].k===k&&(e[1].kind==='act'||live(e)&&(e[1].kind!=='invite'||e[1].s==='confirmed')))):PUB.blocked.includes(k);
+const takenMap=()=>{if(!owner)return Object.fromEntries((PUB.taken||[]).map(a=>[a,{k:'0am'}]));const t={};sorted().filter(live).forEach(([,v])=>{if(v.act&&!t[v.act])t[v.act]=v});return t};
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const fail=()=>toast('Could not save. Check your connection and try again.');
+async function api(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json()}
+async function adm(body){let j={};try{j=await api({...body,key:KEY});if(!j.ok)fail()}catch(e){fail()}refresh();return j}
+async function putItem(id,data){if(data)items[id]=data;else delete items[id];render();return adm(data?{action:'restore',id,rec:data}:{action:'remove',id})}
+async function putAvail(k,v){avail[k]=v;render();return adm({action:'avail',k,v})}
+async function setDec(id,v,notify){if(items[id])items[id]={...items[id],s:v};render();return adm({action:'decide',id,s:v,notify:notify!==false})}
+const DATE=i=>i<6?'202612'+(26+i):'2027010'+(i-5);
+const HRS={am:['100000','123000'],pm:['140000','170000'],ev:['183000','220000']};
+const gcal=it=>{const i=+it.k[0],h=HRS[it.k.slice(1)];return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(it.what+(it.who?' with '+it.who:''))+'&dates='+DATE(i)+'T'+h[0]+'/'+DATE(i)+'T'+h[1]+'&ctz=America/New_York&details='+encodeURIComponent((it.time?'Starts '+it.time+'. ':'')+(it.where?it.where+'. ':'')+(it.note||'')+' (Placeholder time for the '+SL[it.k.slice(1)].toLowerCase()+' slot.)')};
+const yesText=it=>it.kind==='invite'?`Hi ${it.who||''}! I'd love to come to ${it.what} on ${longLabel(it.k)}. See you there!`.replace('Hi !','Hi!'):`Hi ${it.who||''}! Confirmed: ${it.what} on ${longLabel(it.k)}.${it.note?' '+it.note:''} See you then!`.replace('Hi !','Hi!');
+const noText=it=>it.kind==='invite'?`Hi ${it.who||''}! Thank you so much for inviting me to ${it.what}. I can't make it this time, but have so much fun!`.replace('Hi !','Hi!'):`Hi ${it.who||''}! Sorry, I can't do ${it.what} on ${longLabel(it.k)}. Could you pick another open time on the planner?`.replace('Hi !','Hi!');
+async function copy(t,m){try{await navigator.clipboard.writeText(t);toast(m)}catch(e){toast('Copy blocked. The text is: '+t)}}
+const smsA=(t,label,cls)=>`<a class="btn ${cls||'ghost'}" href="sms:?&body=${encodeURIComponent(t)}">${label}</a>`;
+
+/* sheet */
+let lastFocus=null;
+function openSheet(html){lastFocus=document.activeElement;const s=$('sheet');s.innerHTML=`<div class="grab"></div><button class="x" type="button" data-close aria-label="Close">×</button><div class="in">${html}</div>`;s.hidden=false;$('bd').hidden=false;document.body.style.overflow='hidden';s.querySelector('.x').focus()}
+function closeSheet(){$('sheet').hidden=true;$('bd').hidden=true;document.body.style.overflow='';lastFocus?.focus?.()}
+function ideaSheet(id){const a=byId[id];if(!a)return;const t=takenMap()[id];
+ const k=F.day!=null&&F.slot?F.day+F.slot:null;
+ const body=a.body||(a.why?`<p>${esc(a.why)}</p>`:'');
+ const ownerBits=owner?`<label class="field"><span>Put it on your calendar</span><select id="sh-when"><option value="">Choose a time…</option>${KEYS.map(k2=>{const h=hint(a,+k2[0],k2.slice(1));return `<option value="${k2}">${when(k2)}${h?' · '+esc(h):''}${blocked(k2)?' (taken)':''}</option>`}).join('')}</select></label><div class="row"><button class="btn pri" type="button" data-place="${esc(a.id)}">Add to calendar</button>${a.cus?`<button class="btn ghost" type="button" data-delidea="${esc(a.id)}">Delete pop-up</button>`:''}</div>`
+  :t?'<p class="taken">Someone already booked this one.</p>':`<button class="cta" type="button" data-choose="${esc(a.id)}">${F.idea===a.id?'Selected':'Choose this'}</button>`;
+ openSheet(`<div class="art k-${kind(a)}">${ICON[kind(a)]}</div><h2 id="sh-t">${esc(a.name)}</h2><div class="meta">${a.tags.map(esc).join(' · ')}</div>${k?`<p class="meta"><b>${esc(when(k))}:</b> ${esc(hint(a,F.day,F.slot)||'Not usually open then')}</p>`:''}${body}${t&&owner?`<p class="taken">Booked: ${esc(when(t.k))}${t.who?' with '+esc(t.who):''}</p>`:''}${ownerBits}`)}
+
+/* friend view */
+function renderFriend(){
+ const tk=takenMap(),inv=mode==='inv';
+ document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.mode===mode));
+ $('hangbits').hidden=inv;$('invbits').hidden=!inv;$('f-what-w').hidden=inv;
+ $('dates').innerHTML=DAYS.map((d,i)=>{const n=inv?3:SLOTS.filter(([s])=>!blocked(i+s)).length;
+  return `<button type="button" class="date" data-day="${i}" aria-pressed="${F.day===i}" ${n?'':'disabled'}><small>${DOW[d[2]]}</small><b>${d[0]}</b><small>${d[1]}</small>${d[3]?`<span class="tag">${d[3]==="New Year's Eve"?'NYE':"New Year's"}</span>`:''}<em>${inv?'':n?n+' open':'Full'}</em></button>`}).join('');
+ if(!inv&&F.day!=null&&F.slot&&blocked(F.day+F.slot))F.slot=null;
+ if(!inv&&F.day!=null&&!SLOTS.some(([s])=>!blocked(F.day+s)))F.day=null;
+ $('times').innerHTML=F.day==null?'':SLOTS.map(([s])=>{const off=!inv&&blocked(F.day+s);return `<button type="button" class="time" data-slot="${s}" aria-pressed="${F.slot===s}" ${off?'disabled':''}><b>${SHORT[s]}</b><small>${off?'Taken':inv&&blocked(F.day+s)?'She has plans':SUBT[s]}</small></button>`}).join('');
+ $('timehint').hidden=F.day!=null;
+ if(F.idea&&tk[F.idea])F.idea=null;
+ $('cyo').innerHTML=CYO.map(c=>`<button type="button" class="chip" data-cyo="${c}" aria-pressed="${F.cat===c}">${c}</button>`).join('');
+ const k=F.day!=null&&F.slot?F.day+F.slot:null;
+ const av2=ALL.filter(a=>!tk[a.id]);
+ av2.sort((a,b)=>k?(bad(hint(a,F.day,F.slot))-bad(hint(b,F.day,F.slot))):0);
+ $('picks').innerHTML=av2.length?av2.map(a=>{const h=k?hint(a,F.day,F.slot):'';const off=k&&bad(h);
+  return `<button type="button" class="pcard" data-idea="${a.id}" aria-pressed="${F.idea===a.id}" style="${off?'opacity:.5':''}"><div class="art k-${kind(a)}">${ICON[kind(a)]}${k?`<span class="badge">${esc(off?'Not then':h)}</span>`:''}${F.idea===a.id?'<span class="sel">✓</span>':''}</div><span><b>${esc(short(a))}</b><small>${esc(area(a))}</small><span class="more" data-info="${a.id}">Details</span></span></button>`}).join(''):'<p class="sub">Every idea is taken. Plan your own!</p>';
+ $('f-what-l').textContent=F.cat?`Where or what? (optional)`:F.idea?'Anything to add? (optional)':"What's the plan?";
+ /* summary */
+ const what=inv?$('i-what').value.trim():planName();
+ $('req').textContent=inv?'Send invite':'Request';
+ $('fsum').innerHTML=F.day==null?`<b>Pick a day</b><small>${inv?'Then the time and the event':'Then a time and a plan'}</small>`:!F.slot?`<b>${esc(label(F.day))}</b><small>Pick a time</small>`:`<b>${esc(when(k))}</b><small>${what?esc(what):inv?'Name the event':'Pick a plan'}</small>`;
+ $('req').disabled=readOnly||!(k&&what);if(readOnly)$('req').textContent='View only';
+ /* my plans */
+ const my=sorted().filter(([id])=>mine.has(id));
+ $('myplans').innerHTML=my.length?'<h2>Your plans with Vanessa</h2><div class="list">'+my.map(([id,it])=>{const st=statusOf(id,it);
+  return `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3>${esc(it.what)}</h3>${pill(st,it.kind)}</div><div class="meta">${esc(when(it.k))}${it.time?' · '+esc(it.time):''}${it.where?' · '+esc(it.where):''}</div><p class="meta" style="margin:0">${it.kind==='invite'?(st==='confirmed'?'Vanessa\'s coming!':st==='declined'?'Vanessa can\'t make it this time.':'Waiting for Vanessa to reply.'):st==='confirmed'?'You\'re all set. See you then!':st==='declined'?'Vanessa can\'t make this one. Pick another time above.':'Waiting for Vanessa to confirm.'}</p><div class="row">${st==='confirmed'?`<a class="btn pri" href="${gcal(it)}">Add to my calendar</a>`:''}${st==='pending'?smsA(nudge(it),'Text Vanessa'):''}<button class="btn ghost" type="button" data-rm="${esc(id)}">${st==='declined'?'Clear':'Cancel'}</button></div></div>`}).join('')+'</div>':'';
+}
+const planName=()=>{const txt=$('f-what').value.trim();return F.idea?short(byId[F.idea]):F.cat?F.cat+(txt?': '+txt:''):txt};
+const nudge=it=>it.kind==='invite'?`Hey Vanessa! I invited you to ${it.what} on ${longLabel(it.k)} on your NYC planner. Can you make it?`:`Hey Vanessa! I just requested ${it.what} on ${longLabel(it.k)} on your NYC planner. Can you confirm?`;
+const pill=(st,kd)=>kd==='invite'?(st==='confirmed'?'<span class="pill p-ok">Going</span>':st==='declined'?'<span class="pill p-no">Not going</span>':'<span class="pill p-wait">Invitation</span>'):st==='confirmed'?'<span class="pill p-ok">Confirmed</span>':st==='declined'?'<span class="pill p-no">Declined</span>':st==='plan'?'<span class="pill p-no">Your plan</span>':'<span class="pill p-wait">Waiting</span>';
+
+/* owner view */
+function reqCard(id,it){const st=statusOf(id,it),nw=seen&&(it.t||0)>seen&&st==='pending';
+ if(it.kind==='invite')return `<div class="card ${st==='pending'?'raise':''}"><div class="row" style="justify-content:space-between;align-items:center"><h3>Invitation from ${esc(it.who||'someone')}</h3><span>${nw?'<span class="pill p-new">New</span> ':''}${pill(st,'invite')}</span></div><div><b>${esc(it.what)}</b><div class="meta">${esc(when(it.k))}${it.time?' · '+esc(it.time):''}</div>${it.where?`<div class="meta">${esc(it.where)}</div>`:''}${it.note?`<p style="margin:6px 0 0">${esc(it.note)}</p>`:''}${st==='pending'&&blocked(it.k)?'<p class="meta" style="margin:6px 0 0;color:var(--wait)">You already have plans in this slot.</p>':''}</div><div class="row">${st==='pending'?`<button class="btn pri" type="button" data-ok="${esc(id)}">I'll be there</button><button class="btn" type="button" data-no="${esc(id)}">Can't make it</button>`:`${smsA(st==='declined'?noText(it):yesText(it),'Text '+esc(it.who||'them'))}<button class="btn ghost" type="button" data-copy="${esc(id)}">Copy text</button>${st==='confirmed'?`<a class="btn ghost" href="${gcal(it)}">Add to Google Calendar</a><button class="btn ghost" type="button" data-no="${esc(id)}">Can't go after all</button>`:''}<button class="btn ghost" type="button" data-rm="${esc(id)}">Remove</button>`}</div></div>`;
+ return `<div class="card ${st==='pending'?'raise':''}"><div class="row" style="justify-content:space-between;align-items:center"><h3>${esc(it.who||'Someone')}</h3><span>${nw?'<span class="pill p-new">New</span> ':''}${pill(st)}</span></div><div><b>${esc(it.what)}</b><div class="meta">${esc(when(it.k))}</div>${it.note?`<p style="margin:6px 0 0">${esc(it.note)}</p>`:''}</div><div class="row">${st==='pending'?`<button class="btn pri" type="button" data-ok="${esc(id)}">Approve</button><button class="btn" type="button" data-no="${esc(id)}">Decline</button>`:`${smsA(st==='declined'?noText(it):yesText(it),'Text '+esc(it.who||'them'))}<button class="btn ghost" type="button" data-copy="${esc(id)}">Copy text</button>${st==='confirmed'?`<a class="btn ghost" href="${gcal(it)}">Add to Google Calendar</a><button class="btn ghost" type="button" data-no="${esc(id)}">Cancel it</button>`:''}<button class="btn ghost" type="button" data-rm="${esc(id)}">Remove</button>`}</div></div>`}
+function renderOwner(){
+ const list=sorted();
+ const books=list.filter(([,v])=>v.kind==='book'||v.kind==='invite');
+ const pend=books.filter(([id,it])=>statusOf(id,it)==='pending');
+ const ans=books.filter(([id,it])=>statusOf(id,it)!=='pending');
+ $('badge').hidden=!pend.length;$('badge').textContent=pend.length;
+ const openN=KEYS.filter(k=>!blocked(k)).length;
+ $('req-sub').textContent=pend.length?`${pend.length} waiting for you · ${openN} open slots left`:`You're all caught up · ${openN} open slots left`;
+ $('pending').innerHTML=pend.length?pend.map(([id,it])=>reqCard(id,it)).join(''):'<div class="empty">No requests waiting. Friends\' requests show up here.</div>';
+ $('answered').innerHTML=ans.length?ans.map(([id,it])=>reqCard(id,it)).join(''):'<div class="empty">Nothing answered yet.</div>';
+ /* agenda */
+ const per={};list.forEach(e=>(per[e[1].k]=per[e[1].k]||[]).push(e));
+ $('edit').textContent=editing?'Done':'Edit availability';$('edit').setAttribute('aria-pressed',editing);$('undo').hidden=!editing;
+ $('agenda').innerHTML=DAYS.map((d,i)=>`<div class="dayblk"><h3>${DOWL[d[2]]}, ${d[1]} ${d[0]}${d[3]?`<small>${d[3]}</small>`:''}</h3>`+SLOTS.map(([s])=>{const k=i+s,es=(per[k]||[]).filter(live),v=av(k);
+  const val=es.length?es.map(([id,it])=>{const st=statusOf(id,it);const nm=it.kind==='book'||it.kind==='invite'?it.what:short(byId[it.act]||{name:'Plan'});return `<span class="ent">${esc(nm)}${it.who?` <small>with ${esc(it.who)}</small>`:''} ${st==='pending'?`<span class="pill p-wait">${it.kind==='invite'?'Invited':'Waiting'}</span>`:''}${it.kind==='act'?`<button class="link" type="button" data-rm="${esc(id)}" style="padding:0 6px;min-height:0">Remove</button>`:''}</span>`}).join(''):v==='busy'?'<span class="busy">Busy</span>':'<span class="open">Open</span>';
+  return `<div class="slotrow"><span class="sn">${SHORT[s]}</span><span class="sv">${val}</span>${editing?`<button type="button" class="sw" role="switch" data-k="${k}" aria-checked="${v==='free'}" aria-label="${label(i)} ${SHORT[s]} free"></button>`:'<span></span>'}</div>`}).join('')+`</div>`).join('');
+ /* ideas */
+ const tk=takenMap();
+ const grp=[['Markets and free',HOL],['Your finds',ALL.filter(a=>a.cus)],['Food and shows',MINE]];
+ $('ideagroups').innerHTML=grp.filter(g=>g[1].length).map(([n,arr])=>`<h2>${n}</h2><div class="igrid">${arr.map(a=>`<button type="button" class="pcard" data-info="${a.id}"><div class="art k-${kind(a)}">${ICON[kind(a)]}${tk[a.id]?'<span class="badge">Booked</span>':''}</div><span><b>${esc(short(a))}</b><small>${esc(area(a))}</small>${tk[a.id]?`<small class="taken">${esc(when(tk[a.id].k))}</small>`:''}</span></button>`).join('')}</div>`).join('');
+}
+function setTab(t){tab=t;['req','cal','ideas'].forEach(x=>{$('t-'+x).hidden=x!==t;document.querySelector(`[data-tab=${x}]`).setAttribute('aria-selected',x===t)});window.scrollTo(0,0)}
+
+function render(){
+ $('fv').hidden=owner;$('fbar').hidden=owner;$('ov').hidden=!owner;$('tabs').hidden=!owner;
+ $('pv').hidden=!(realOwner&&!owner);$('pv-go').hidden=!(realOwner&&owner);
+ if(owner)renderOwner();else renderFriend();
+}
+
+/* events */
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('button,[data-info]');if(!b)return;const d=b.dataset;
+ if(d.close!==undefined||b.id==='bd')return closeSheet();
+ if(d.info&&(e.target.closest('.more')||owner)){e.preventDefault();return ideaSheet(d.info)}
+ if(d.mode){mode=d.mode;F.slot=null;render();return}
+ if(d.day!==undefined){F.day=+d.day;F.slot=null;render();return}
+ if(d.slot){F.slot=d.slot;render();return}
+ if(d.cyo){F.cat=F.cat===d.cyo?null:d.cyo;if(F.cat)F.idea=null;render();return}
+ if(d.idea){F.idea=F.idea===d.idea?null:d.idea;if(F.idea)F.cat=null;render();return}
+ if(d.choose){F.idea=d.choose;F.cat=null;closeSheet();render();toast('Picked '+short(byId[d.choose]));return}
+ if(d.tab)return setTab(d.tab);
+ if(d.k){if(!owner)return;const k=d.k,pv=avail[k];hist.push(()=>putAvail(k,pv||DEF(k)));putAvail(k,av(k)==='free'?'busy':'free');return}
+ if(d.rm){const id=d.rm,old=items[id];if(!old)return;
+  if(!owner){if(!mine.has(id))return;delete items[id];render();try{const j=await api({action:'cancel',id});if(!j.ok)fail()}catch(e){fail()}refresh();toast('Cancelled');return}
+  hist.push(()=>putItem(id,old));putItem(id,null);toast('Removed');return}
+ if(d.ok){const it=items[d.ok];if(!it)return;const pv=it.s||'pending';hist.push(()=>setDec(d.ok,pv,false));copy(yesText(it),'Approved. A text for '+(it.who||'them')+' is copied.');const j=await setDec(d.ok,'confirmed');if(j.emailed)toast('Approved. '+(it.who||'They')+' got an email, and a text is copied too.');return}
+ if(d.no){const it=items[d.no];if(!it)return;const pv=it.s||'pending';hist.push(()=>setDec(d.no,pv,false));copy(noText(it),'Declined, and the slot is open again. Text copied.');const j=await setDec(d.no,'declined');if(j.emailed)toast('Declined. '+(it.who||'They')+' got an email, and a text is copied too.');return}
+ if(d.copy){const it=items[d.copy];if(it)copy(statusOf(d.copy,it)==='declined'?noText(it):yesText(it),'Copied. Paste it into your text.');return}
+ if(d.place){const k=$('sh-when').value;if(!k)return $('sh-when').focus();const id=newId();hist.push(()=>putItem(id,null));putItem(id,{k,kind:'act',act:d.place,t:Date.now()});closeSheet();toast('Added to '+when(k));return}
+ if(d.delidea){const id=d.delidea;CUS=CUS.filter(x=>x.id!==id);rebuild();closeSheet();render();adm({action:'idea_del',id:id.slice(2)});return}
+ if(b.id==='edit'){editing=!editing;render();return}
+ if(b.id==='undo'){const f=hist.pop();f?f():toast('Nothing to undo');return}
+ if(b.id==='pv-go'){owner=false;render();window.scrollTo(0,0);return}
+ if(b.id==='pv-exit'){owner=true;render();window.scrollTo(0,0);return}
+ if(b.id==='addpop'){openSheet(`<h2 id="sh-t">Save a pop-up</h2><p class="note">It joins your ideas, and friends can pick it.</p><form id="pform" class="list"><label class="field"><span>Name</span><input id="p-name" required maxlength="60" placeholder="e.g. Free matcha pop-up"></label><label class="field"><span>Where</span><input id="p-where" maxlength="60" placeholder="e.g. SoHo, 120 Spring St"></label><label class="field"><span>When</span><input id="p-when" maxlength="60" placeholder="e.g. Dec 29–30, 11am–6pm"></label><label class="field"><span>Notes</span><input id="p-why" maxlength="160" placeholder="Freebies, RSVP link"></label><button class="cta" type="submit">Save</button></form>`);return}
+ if(b.id==='req'){submitReq();return}
+ if(b.id==='signout'){try{localStorage.removeItem('nyckey')}catch(e){}location.reload();return}
+ if(d.nudge){copy(d.nudge,'Copied. Paste it into your text to Vanessa.');return}
+});
+$('bd').addEventListener('click',closeSheet);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)closeSheet()});
+document.addEventListener('submit',async e=>{if(e.target.id!=='pform')return;e.preventDefault();
+ const g=x=>$(x).value.trim();const rec={name:g('p-name'),where:g('p-where'),when:g('p-when'),why:g('p-why'),t:Date.now()};if(!rec.name)return;
+ CUS=[...CUS,{id:'c_tmp'+Date.now(),...rec}];rebuild();closeSheet();render();toast('Saved '+rec.name);adm({action:'idea_add',rec})});
+$('f-what').addEventListener('input',()=>{if(!owner)renderFriend()});
+$('i-what').addEventListener('input',()=>{if(!owner)renderFriend()});
+$('f-who').addEventListener('change',()=>{try{localStorage.setItem('nycwho',$('f-who').value.trim())}catch(e){}});
+try{const w=localStorage.getItem('nycwho');if(w)$('f-who').value=w;const m=localStorage.getItem('nycemail');if(m)$('f-email').value=m}catch(e){}
+
+async function submitReq(){
+ if(readOnly)return;
+ const who=$('f-who').value.trim(),email=$('f-email').value.trim(),k=F.day!=null&&F.slot?F.day+F.slot:null,inv=mode==='inv',what=inv?$('i-what').value.trim():planName();
+ if(!k||!what)return;
+ if(!who){$('f-who').focus();toast('Add your name so Vanessa knows who it is');return}
+ const rec=inv?{k,kind:'invite',who,what,time:$('i-time').value.trim(),where:$('i-where').value.trim(),note:$('f-note').value.trim(),email}:{k,kind:'book',who,what,note:$('f-note').value.trim(),email,act:F.idea||''};
+ $('req').disabled=true;$('req').textContent='Sending…';
+ let res={};try{res=await api({action:'request',rec})}catch(e){res={error:'net'}}
+ if(!res.ok){$('req').disabled=false;toast(res.error==='taken'?'Someone just booked that time. Pick another.':res.error==='idea_taken'?'Someone just took that idea. Pick another.':'Could not send. Check your connection and try again.');refresh();return}
+ mine.add(res.id);saveMine();try{localStorage.setItem('nycwho',who);if(email)localStorage.setItem('nycemail',email)}catch(e){}
+ items[res.id]={...rec,s:'pending',t:Date.now()};
+ F={day:null,slot:null,cat:null,idea:null};['f-what','f-note','i-what','i-time','i-where'].forEach(x=>$(x).value='');render();refresh();
+ openSheet(`<div class="done"><div class="ck">✓</div><h2 id="sh-t">${inv?'Invite sent!':'Requested!'}</h2><p class="note">${esc(rec.what)}, ${esc(when(k))}. ${inv?'':'The time is held for you. '}Vanessa just got an email about it.</p><p class="note">You'll see her answer under Your plans on this page${email?', and by email':''}.</p><div class="row" style="justify-content:center">${smsA(nudge(rec),'Also text her')}</div><button class="link" type="button" data-close>Done</button></div>`);
+}
+$('srcs').innerHTML=SRC.map(([t,u])=>`<li><a href="${u}">${esc(t)}</a></li>`).join('');
+render();
+
+function setRO(msg){readOnly=true;const n=$('ro');n.textContent=msg;n.hidden=false}
+let refreshing=false;
+async function refresh(){if(refreshing||API.startsWith('PASTE'))return;refreshing=true;
+ try{
+  if(realOwner){const j=await api({action:'admin_state',key:KEY});if(j.ok){items=j.items||{};avail=j.avail||{};CUS=Object.entries(j.ideas||{}).map(([id,x])=>({id:'c_'+id,...x})).sort((a,b)=>a.t-b.t);rebuild()}}
+  const g=await (await fetch(API+'?action=mine&ids='+encodeURIComponent([...mine].join(',')))).json();
+  if(g.ok){PUB=g;if(!realOwner){items=g.mine||{};CUS=(g.ideas||[]).map(x=>({...x,id:'c_'+x.id})).sort((a,b)=>a.t-b.t);rebuild()}}
+  sync('Live',true);
+ }catch(e){sync('Offline, retrying')}
+ refreshing=false;render()}
+async function tryOwner(k){try{const j=await api({action:'admin_state',key:k});if(j.ok){KEY=k;try{localStorage.setItem('nyckey',k)}catch(e){}realOwner=owner=true;return true}}catch(e){}return false}
+function ownerPrompt(){openSheet(`<h2 id="sh-t">Owner sign-in</h2><p class="note">Enter the password you set as ADMIN_KEY. This device remembers it.</p><form id="kform" class="list"><label class="field"><span>Password</span><input id="k-in" type="password" autocomplete="current-password" required></label><button class="cta" type="submit">Unlock</button></form>`)}
+document.addEventListener('submit',async e=>{if(e.target.id!=='kform')return;e.preventDefault();
+ if(await tryOwner($('k-in').value)){closeSheet();history.replaceState(null,'',location.pathname);await refresh();setTab('req')}else toast('That password did not work')});
+(async()=>{
+ if(API.startsWith('PASTE')){sync('Not connected');setRO('This planner is not connected to its backend yet (README step 3).');render();return}
+ let k='';try{k=localStorage.getItem('nyckey')||''}catch(e){}
+ if(k&&!(await tryOwner(k))){try{localStorage.removeItem('nyckey')}catch(e){}}
+ if(!realOwner&&location.hash==='#owner')ownerPrompt();
+ await refresh();
+ if(realOwner){const nw=Object.values(items).filter(v=>v.kind!=='act'&&(v.t||0)>seen).length;try{localStorage.setItem('nycseen',String(Date.now()))}catch(e){}if(seen&&nw)toast(nw+' new request'+(nw>1?'s':'')+' since your last visit')}
+ setInterval(refresh,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+})();
+}
+</script>
+</body></html>
