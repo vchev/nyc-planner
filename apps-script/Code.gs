@@ -101,7 +101,13 @@ function handle(b){
     return {ok:true};
   }
   if (!isAdmin(b)) return {ok:false,error:'not allowed'};
-  if (b.action === 'admin_state'){ Object.keys(d.items).forEach(function(id){ var it=d.items[id]; it.ks=ksOf(it); it.k=it.ks[0]; it.acts=actsOf(it); }); return {ok:true,v:2,items:d.items,avail:d.avail,ideas:d.ideas}; }
+  if (b.action === 'test_email'){
+    var to = cfg('OWNER_EMAIL','');
+    if (!to) return {ok:false,error:'OWNER_EMAIL is not set. Add it in Project Settings > Script properties.'};
+    try { GmailApp.sendEmail(to, 'NYC planner test email', 'If you can read this, the planner can send email.'+siteLine(), {name:'NYC planner'}); return {ok:true,sentTo:to}; }
+    catch(e){ mailError(e); return {ok:false,error:String(e)}; }
+  }
+  if (b.action === 'admin_state'){ Object.keys(d.items).forEach(function(id){ var it=d.items[id]; it.ks=ksOf(it); it.k=it.ks[0]; it.acts=actsOf(it); }); return {ok:true,v:2,items:d.items,avail:d.avail,ideas:d.ideas,lastMailError:cfg('LAST_MAIL_ERROR','')}; }
   if (b.action === 'decide'){
     var id2 = str(b.id,32), it = d.items[id2]; if (!it) return {ok:false};
     it.s = STATES.indexOf(b.s) >= 0 ? b.s : 'pending';
@@ -118,15 +124,17 @@ function handle(b){
   return {ok:false,error:'unknown action'};
 }
 
+function mailError(msg){ try { props().setProperty('LAST_MAIL_ERROR', new Date().toISOString()+' '+String(msg).slice(0,300)); } catch(e){} }
+
 function siteLine(){ var u = cfg('SITE_URL',''); return u ? '\n\nOpen the planner: '+u : ''; }
 
 function notifyOwner(rec, cancelled){
-  var to = cfg('OWNER_EMAIL',''); if (!to) return;
+  var to = cfg('OWNER_EMAIL',''); if (!to){ mailError('OWNER_EMAIL is not set in Script properties'); return; }
   var when = whenText(rec), subj, body;
   if (cancelled){ subj = rec.who+' cancelled: '+rec.what; body = rec.who+' cancelled "'+rec.what+'" on '+when+'. That time is open again.'; }
   else if (rec.kind === 'invite'){ subj = 'Invitation from '+rec.who+': '+rec.what; body = rec.who+' invited you to '+rec.what+' on '+when+(rec.time?', '+rec.time:'')+(rec.where?', '+rec.where:'')+'.'+(rec.note?'\n\nNote: '+rec.note:'')+'\n\nOpen your Requests tab to reply.'; }
   else { subj = 'New request from '+rec.who+': '+rec.what; body = rec.who+' would like '+rec.what+' on '+when+(rec.time?', '+rec.time:'')+'.'+(rec.note?'\n\nNote: '+rec.note:'')+'\n\nThe time is held until you approve or decline it in your Requests tab.'; }
-  try { GmailApp.sendEmail(to, subj, body + siteLine() + (rec.email ? '\n\nTheir email: '+rec.email : ''), {name: 'NYC planner'}); } catch(e){}
+  try { GmailApp.sendEmail(to, subj, body + siteLine() + (rec.email ? '\n\nTheir email: '+rec.email : ''), {name: 'NYC planner'}); } catch(e){ mailError(e); }
 }
 
 function notifyFriend(it){
@@ -134,5 +142,5 @@ function notifyFriend(it){
   var name = cfg('OWNER_NAME','Vanessa'), when = whenText(it), subj, body, inv = it.kind === 'invite';
   if (it.s === 'confirmed'){ subj = inv ? name+' is coming to '+it.what : name+' confirmed: '+it.what; body = (inv ? name+' will be at '+it.what+' on '+when+'. ' : name+' confirmed '+it.what+' on '+when+'. ')+'See you then!'; }
   else { subj = inv ? name+' can\'t make '+it.what : name+' can\'t do '+it.what+' then'; body = inv ? name+' can\'t make '+it.what+' on '+when+' this time. Thanks so much for the invite!' : name+' can\'t do '+it.what+' on '+when+'. That time is open again, so pick another one on the planner.'; }
-  try { GmailApp.sendEmail(it.email, subj, 'Hi '+it.who+',\n\n'+body+siteLine(), {name: name}); return true; } catch(e){ return false; }
+  try { GmailApp.sendEmail(it.email, subj, 'Hi '+it.who+',\n\n'+body+siteLine(), {name: name}); return true; } catch(e){ mailError(e); return false; }
 }
