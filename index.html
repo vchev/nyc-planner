@@ -112,6 +112,7 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{out
 .ent small{font-weight:400;color:var(--mute)}
 .ownev{border:0;background:var(--okb);color:var(--ink);border-radius:8px;padding:6px 10px;text-align:left;cursor:pointer;font:inherit;font-weight:600;font-size:15px;min-height:36px}
 .addhere{border:0;background:none;padding:6px 0;cursor:pointer;font:inherit;text-align:left;min-height:36px}
+.vrow{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--line)}.vrow small{display:block;color:var(--mute);font-size:13px}.vrow .row .btn{min-height:40px;padding:0 12px;font-size:14px}
 .open{color:var(--ok);font-size:14px;font-weight:600}.busy{color:var(--mute);font-size:14px}
 .sw{width:52px;height:32px;border-radius:16px;border:0;background:var(--line);position:relative;cursor:pointer}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:left .15s}
@@ -454,6 +455,65 @@ async function setDec(id,v,notify){if(items[id])items[id]={...items[id],s:v};ren
 const DATE=i=>i<6?'202612'+(26+i):'2027010'+(i-5);
 const HRS={bf:['090000','103000'],lu:['120000','140000'],af:['140000','173000'],di:['183000','210000'],dr:['210000','233000']};
 const gcal=it=>{const ks=ksOf(it),i=+ks[0][0],h0=HRS[ks[0].slice(1)][0],h1=HRS[ks[ks.length-1].slice(1)][1];return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(it.what+(it.who?' with '+it.who:''))+'&dates='+DATE(i)+'T'+h0+'/'+DATE(i)+'T'+h1+'&ctz=America/New_York&details='+encodeURIComponent((it.time?'Time: '+it.time+'. ':'')+(it.where?it.where+'. ':'')+(it.note||'')+' (Placeholder times for '+rangeName(ks).toLowerCase()+'.)')};
+/* ---- reservations ---- */
+const EV='https://www.eventbrite.com/e/chelsea-christmas-pop-up-market-fashion-gifts-free-entry-tickets-2004774934797';
+const VENUES={
+ rice:[['Rice Thief','table','Long Island City']],
+ dim:[['Nom Wah Tea Parlor','table','13 Doyers St'],['Jing Fong','table','Big hall with push carts'],['Dim Sum Go Go','table','5 East Broadway']],
+ oma:[['Uka Omakase','table','$38 lunch'],['Sushi W','table','$38 lunch set'],['DOMODOMO','table','$49 omakase']],
+ oys:[['Cull & Pistol','walkin','$1 oysters weekdays 4–6pm at the bar'],['The Mermaid Inn','walkin','$1 oysters 5–7pm'],['The Ten Bells','walkin','$1 oysters before 7pm'],['Essex','walkin','$1 oysters']],
+ mhe:[['Maybe Happy Ending','tickets','https://www.google.com/search?q=Maybe+Happy+Ending+Broadway+tickets','Cheapest: $49 rush at the Belasco box office']],
+ masq:[['Masquerade','tickets','https://www.todaytix.com/nyc/shows/44745-masquerade','TodayTix standby is about $178']],
+ jit:[['Just in Time','tickets','https://www.broadway.com/shows/just-in-time/','From about $144–184']],
+ bom:[['The Book of Mormon','tickets','https://bookofmormonbroadway.com/tickets','Cheapest: $15 lottery, then $49–53 rush']],
+ rouge:[['Nutcracker Rouge','tickets','https://companyxiv.com/','21+, from about $40']],
+ chel:[['Chelsea Christmas Pop-Up Market','rsvp',EV,'Free, but grab a ticket']],
+ katz:[["Katz's Delicatessen",'walkin','No reservations. Take a ticket at the door']],
+ banhanhem:[['Bánh Anh Em','walkin','No reservations, queue early']],
+ superiority:[['Superiority Burger','walkin','']],
+ attaboy:[['Attaboy','walkin','No reservations, expect a short wait']],
+ goto:[['Bar Goto','walkin','Happy hour is first come']],
+ tenbells:[['The Ten Bells','walkin','$1 oysters before 7pm']],
+ b169:[['169 Bar','walkin','']],chucho:[['Bar Chucho','walkin','']],
+ kossar:[["Kossar's",'walkin','Bakery']],supermoon:[['Supermoon Bakehouse','walkin','Bakery']],meilai:[['Mei Lai Wah','walkin','Bakery']],banh:[['Bánh by Lauren','walkin','Bakery']]
+};
+const venuesOf=a=>{if(!a)return [];if(VENUES[a.id])return VENUES[a.id];
+ if(a.cus)return [[a.name,'none',a.where||'']];
+ const k=kind(a);if(k==='food'||k==='drink'||k==='cafe')return [[a.name,'table',area(a)]];
+ return [[a.name,'none',area(a)]]};
+const planVenues=it=>{const acts=actsOf(it).map(x=>byId[x]).filter(Boolean);
+ if(acts.length)return acts.map(a=>[short(a),venuesOf(a)]);
+ const t=String(it.what||'').replace(/^(Dinner|Drinks|Coffee or brunch|Dessert): ?/,'').trim();
+ return t&&!/^(A walk|Show or museum)/.test(it.what||'')?[[t,[[t,'table','Your own pick']]]]:[]};
+const needsRes=groups=>groups.some(([,vs])=>vs.some(v=>v[1]!=='none'));
+const DEFT={bf:'09:30',lu:'12:30',af:'15:00',di:'19:00',dr:'21:00'};
+const isoDay=i=>i<6?'2026-12-'+(26+i):'2027-01-0'+(i-5);
+const mapsU=n=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(n+' New York NY');
+const otU=(n,d,t,p)=>'https://www.opentable.com/s?'+(d?'dateTime='+encodeURIComponent(d+'T'+t)+'&':'')+'covers='+p+'&term='+encodeURIComponent(n);
+const resyU=(n,d,p)=>'https://resy.com/cities/new-york-ny/search?'+(d?'date='+d+'&':'')+'seats='+p+'&query='+encodeURIComponent(n);
+let RS=null;
+function resSheet(update){const {groups,day,ks,title}=RS;const d=day==null?'':isoDay(day);
+ const times=[];for(let h=8;h<=23;h++)for(const m of ['00','30'])times.push(String(h).padStart(2,'0')+':'+m);
+ const fmt=t=>{const [h,m]=t.split(':').map(Number);return (h%12||12)+(m?':'+String(m).padStart(2,'0'):'')+(h<12?'am':'pm')};
+ const row=([n,mode,x,note])=>{
+  if(mode==='table')return `<div class="vrow"><div><b>${esc(n)}</b>${x?`<small>${esc(x)}</small>`:''}</div><div class="row"><a class="btn pri" href="${mapsU(n)}">Find a table</a><a class="btn ghost" href="${otU(n,d,RS.time,RS.size)}">OpenTable</a><a class="btn ghost" href="${resyU(n,d,RS.size)}">Resy</a></div></div>`;
+  if(mode==='walkin')return `<div class="vrow"><div><b>${esc(n)}</b><small>Walk-in, no booking needed${x?' · '+esc(x):''}</small></div><div class="row"><a class="btn ghost" href="${mapsU(n)}">Map and hours</a></div></div>`;
+  if(mode==='tickets')return `<div class="vrow"><div><b>${esc(n)}</b>${note?`<small>${esc(note)}</small>`:''}</div><div class="row"><a class="btn pri" href="${x}">Get tickets</a></div></div>`;
+  if(mode==='rsvp')return `<div class="vrow"><div><b>${esc(n)}</b>${note?`<small>${esc(note)}</small>`:''}</div><div class="row"><a class="btn pri" href="${x}">RSVP</a></div></div>`;
+  return `<div class="vrow"><div><b>${esc(n)}</b><small>No booking needed${x?' · '+esc(x):''}</small></div><div class="row"><a class="btn ghost" href="${mapsU(n)}">Map</a></div></div>`};
+ const list=groups.map(([g,vs])=>`${vs.length>1?`<h3 style="margin:8px 0 0">${esc(g)}${vs.length>1?` <small class="meta">· any of these works</small>`:''}</h3>`:''}${vs.map(row).join('')}`).join('');
+ if(update&&$('rs-list')){$('rs-list').innerHTML=list;return}
+ openSheet(`<h2 id="sh-t">Reserve</h2><p class="note">${esc(title)}</p>
+ ${day!=null?`<p class="meta"><b>${esc(label(day))}${ks&&ks.length?' · '+esc(rangeName(ks)):''}</b></p>`:''}
+ <div class="row" style="flex-wrap:nowrap"><label class="field" style="flex:1"><span>Time</span><select id="rs-time">${times.map(t=>`<option value="${t}"${t===RS.time?' selected':''}>${fmt(t)}</option>`).join('')}</select></label><label class="field" style="flex:1"><span>People</span><select id="rs-size">${Array.from({length:12},(_,i)=>i+1).map(n=>`<option${n===RS.size?' selected':''}>${n}</option>`).join('')}</select></label></div>
+ <div id="rs-list">${list}</div>
+ <p class="note">"Find a table" opens Google Maps, which shows a Reserve button when the place takes bookings online. OpenTable and Resy open with your date${day!=null?'':' (pick it there)'}, time and party size filled in. Booking happens on their site, under your own name.</p>`)}
+function openRes(id){const it=items[id];if(!it)return;const ks=ksOf(it);let size=2;try{size=+localStorage.getItem('nycsize')||2}catch(e){}
+ RS={groups:planVenues(it),day:ks.length?+ks[0][0]:null,ks,title:it.what+(it.who&&owner?' with '+it.who:''),time:it.kind==='own'?DEFT[ks[0].slice(1)]:DEFT[ks[0].slice(1)],size};resSheet()}
+function openResIdea(aid){const a=byId[aid];if(!a)return;const ks=selKs();let size=2;try{size=+localStorage.getItem('nycsize')||2}catch(e){}
+ RS={groups:[[short(a),venuesOf(a)]],day:ks.length?F.day:null,ks,title:short(a),time:ks.length?DEFT[ks[0].slice(1)]:'19:00',size};resSheet()}
+document.addEventListener('change',e=>{if(!RS||(e.target.id!=='rs-time'&&e.target.id!=='rs-size'))return;RS.time=$('rs-time').value;RS.size=+$('rs-size').value;try{localStorage.setItem('nycsize',String(RS.size))}catch(x){}resSheet(true)});
+const resBtn=(id,it,cls)=>{const g=planVenues(it);if(!g.length)return '';return needsRes(g)?`<button class="btn ${cls||'ghost'}" type="button" data-res="${esc(id)}">${g.some(([,vs])=>vs.some(v=>v[1]==='table'||v[1]==='tickets'||v[1]==='rsvp'))?'Reserve':'Walk-in info'}</button>`:''};
 const yesText=it=>it.kind==='invite'?`Hi ${it.who||''}! I'd love to come to ${it.what} on ${longIt(it)}. See you there!`.replace('Hi !','Hi!'):`Hi ${it.who||''}! Confirmed: ${it.what} on ${longIt(it)}.${it.note?' '+it.note:''} See you then!`.replace('Hi !','Hi!');
 const noText=it=>it.kind==='invite'?`Hi ${it.who||''}! Thank you so much for inviting me to ${it.what}. I can't make it this time, but have so much fun!`.replace('Hi !','Hi!'):`Hi ${it.who||''}! Sorry, I can't do ${it.what} on ${longIt(it)}. Could you pick another open time on the planner?`.replace('Hi !','Hi!');
 async function copy(t,m){try{await navigator.clipboard.writeText(t);toast(m)}catch(e){toast('Copy blocked. The text is: '+t)}}
@@ -462,12 +522,13 @@ const smsA=(t,label,cls)=>`<a class="btn ${cls||'ghost'}" href="sms:?&body=${enc
 /* sheet */
 let lastFocus=null;
 function openSheet(html){lastFocus=document.activeElement;const s=$('sheet');s.innerHTML=`<div class="grab"></div><button class="x" type="button" data-close aria-label="Close">×</button><div class="in">${html}</div>`;s.hidden=false;$('bd').hidden=false;document.body.style.overflow='hidden';s.querySelector('.x').focus()}
-function closeSheet(){$('sheet').hidden=true;$('bd').hidden=true;document.body.style.overflow='';lastFocus?.focus?.()}
+function closeSheet(){RS=null;$('sheet').hidden=true;$('bd').hidden=true;document.body.style.overflow='';lastFocus?.focus?.()}
 function ideaSheet(id){const a=byId[id];if(!a)return;const t=takenMap()[id];const ks=selKs();
  const body=a.body||(a.why?`<p>${esc(a.why)}</p>`:'');
  const ownerBits=owner?`<label class="field"><span>Put it on your calendar</span><select id="sh-when"><option value="">Choose a time…</option>${KEYS.map(k2=>{const h=hint(a,+k2[0],k2.slice(1));return `<option value="${k2}">${when(k2)}${h?' · '+esc(h):''}${blocked(k2)?' (taken)':''}</option>`}).join('')}</select></label><div class="row"><button class="btn pri" type="button" data-place="${esc(a.id)}">Add to calendar</button>${a.cus?`<button class="btn ghost" type="button" data-delidea="${esc(a.id)}">Delete pop-up</button>`:''}</div>`
   :t?'<p class="taken">Someone already booked this one.</p>':`<button class="cta" type="button" data-choose="${esc(a.id)}">${F.ideas.includes(a.id)?'Selected':'Choose this'}</button>`;
- openSheet(`<div class="art k-${kind(a)}">${ICON[kind(a)]}</div><h2 id="sh-t">${esc(a.name)}</h2><div class="meta">${a.tags.map(esc).join(' · ')}</div>${ks.length&&!owner?`<p class="meta"><b>${esc(label(F.day)+' · '+rangeName(ks))}:</b> ${esc(bestHint(a,ks)||'Not usually open then')}</p>`:''}${body}${t&&owner?`<p class="taken">Booked: ${esc(whenIt(t))}${t.who?' with '+esc(t.who):''}</p>`:''}${ownerBits}`)}
+ const how=venuesOf(a).some(v=>v[1]!=='none')?`<button class="btn ghost" type="button" data-resi="${esc(a.id)}">How to book</button>`:'';
+ openSheet(`<div class="art k-${kind(a)}">${ICON[kind(a)]}</div><h2 id="sh-t">${esc(a.name)}</h2><div class="meta">${a.tags.map(esc).join(' · ')}</div>${ks.length&&!owner?`<p class="meta"><b>${esc(label(F.day)+' · '+rangeName(ks))}:</b> ${esc(bestHint(a,ks)||'Not usually open then')}</p>`:''}${body}${how}${t&&owner?`<p class="taken">Booked: ${esc(whenIt(t))}${t.who?' with '+esc(t.who):''}</p>`:''}${ownerBits}`)}
 
 /* friend view */
 const selKs=()=>F.day==null||F.a==null?[]:SLOTS.slice(F.a,F.b+1).map(([s])=>F.day+s);
@@ -502,7 +563,7 @@ function renderFriend(){
  $('req').disabled=readOnly||!(ks.length&&what);if(readOnly)$('req').textContent='View only';
  const my=sorted().filter(([id])=>mine.has(id));
  $('myplans').innerHTML=my.length?'<h2>Your plans with Vanessa</h2><div class="list">'+my.map(([id,it])=>{const st=statusOf(id,it);
-  return `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3>${esc(it.what)}</h3>${pill(st,it.kind)}</div><div class="meta">${esc(whenIt(it))}${it.time?' · '+esc(it.time):''}${it.where?' · '+esc(it.where):''}</div><p class="meta" style="margin:0">${it.kind==='invite'?(st==='confirmed'?'Vanessa\'s coming!':st==='declined'?'Vanessa can\'t make it this time.':'Waiting for Vanessa to reply.'):st==='confirmed'?'You\'re all set. See you then!':st==='declined'?'Vanessa can\'t make this one. Pick another time above.':'Waiting for Vanessa to confirm.'}</p><div class="row">${st==='confirmed'?`<a class="btn pri" href="${gcal(it)}">Add to my calendar</a>`:''}${st==='pending'?smsA(nudge(it),'Text Vanessa'):''}<button class="btn ghost" type="button" data-rm="${esc(id)}">${st==='declined'?'Clear':'Cancel'}</button></div></div>`}).join('')+'</div>':'';
+  return `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3>${esc(it.what)}</h3>${pill(st,it.kind)}</div><div class="meta">${esc(whenIt(it))}${it.time?' · '+esc(it.time):''}${it.where?' · '+esc(it.where):''}</div><p class="meta" style="margin:0">${it.kind==='invite'?(st==='confirmed'?'Vanessa\'s coming!':st==='declined'?'Vanessa can\'t make it this time.':'Waiting for Vanessa to reply.'):st==='confirmed'?'You\'re all set. See you then!':st==='declined'?'Vanessa can\'t make this one. Pick another time above.':'Waiting for Vanessa to confirm.'}</p><div class="row">${st==='confirmed'?resBtn(id,it,'pri')+`<a class="btn ghost" href="${gcal(it)}">Add to my calendar</a>`:''}${st==='pending'?smsA(nudge(it),'Text Vanessa'):''}<button class="btn ghost" type="button" data-rm="${esc(id)}">${st==='declined'?'Clear':'Cancel'}</button></div></div>`}).join('')+'</div>':'';
 }
 const planName=()=>{const txt=$('f-what').value.trim();return F.ideas.length?F.ideas.map(id=>short(byId[id])).join(' + '):F.cat&&F.cat!=='Something else'?F.cat+(txt?': '+txt:''):txt};
 const nudge=it=>it.kind==='invite'?`Hey Vanessa! I invited you to ${it.what} on ${longIt(it)} on your NYC planner. Can you make it?`:`Hey Vanessa! I just requested ${it.what} on ${longIt(it)} on your NYC planner. Can you confirm?`;
@@ -511,7 +572,7 @@ const pill=(st,kd)=>kd==='invite'?(st==='confirmed'?'<span class="pill p-ok">Goi
 /* owner view */
 function reqCard(id,it){const st=statusOf(id,it),nw=seen&&(it.t||0)>seen&&st==='pending';
  if(it.kind==='invite')return `<div class="card ${st==='pending'?'raise':''}"><div class="row" style="justify-content:space-between;align-items:center"><h3>Invitation from ${esc(it.who||'someone')}</h3><span>${nw?'<span class="pill p-new">New</span> ':''}${pill(st,'invite')}</span></div><div><b>${esc(it.what)}</b><div class="meta">${esc(whenIt(it))}${it.time?' · '+esc(it.time):''}</div>${it.where?`<div class="meta">${esc(it.where)}</div>`:''}${it.note?`<p style="margin:6px 0 0">${esc(it.note)}</p>`:''}${st==='pending'&&ksOf(it).some(blocked)?'<p class="meta" style="margin:6px 0 0;color:var(--wait)">You already have plans in this slot.</p>':''}</div><div class="row">${st==='pending'?`<button class="btn pri" type="button" data-ok="${esc(id)}">I'll be there</button><button class="btn" type="button" data-no="${esc(id)}">Can't make it</button>`:`${smsA(st==='declined'?noText(it):yesText(it),'Text '+esc(it.who||'them'))}<button class="btn ghost" type="button" data-copy="${esc(id)}">Copy text</button>${st==='confirmed'?`<a class="btn ghost" href="${gcal(it)}">Add to Google Calendar</a><button class="btn ghost" type="button" data-no="${esc(id)}">Can't go after all</button>`:''}<button class="btn ghost" type="button" data-rm="${esc(id)}">Remove</button>`}</div></div>`;
- return `<div class="card ${st==='pending'?'raise':''}"><div class="row" style="justify-content:space-between;align-items:center"><h3>${esc(it.who||'Someone')}</h3><span>${nw?'<span class="pill p-new">New</span> ':''}${pill(st)}</span></div><div><b>${esc(it.what)}</b><div class="meta">${esc(whenIt(it))}</div>${it.note?`<p style="margin:6px 0 0">${esc(it.note)}</p>`:''}</div><div class="row">${st==='pending'?`<button class="btn pri" type="button" data-ok="${esc(id)}">Approve</button><button class="btn" type="button" data-no="${esc(id)}">Decline</button>`:`${smsA(st==='declined'?noText(it):yesText(it),'Text '+esc(it.who||'them'))}<button class="btn ghost" type="button" data-copy="${esc(id)}">Copy text</button>${st==='confirmed'?`<a class="btn ghost" href="${gcal(it)}">Add to Google Calendar</a><button class="btn ghost" type="button" data-no="${esc(id)}">Cancel it</button>`:''}<button class="btn ghost" type="button" data-rm="${esc(id)}">Remove</button>`}</div></div>`}
+ return `<div class="card ${st==='pending'?'raise':''}"><div class="row" style="justify-content:space-between;align-items:center"><h3>${esc(it.who||'Someone')}</h3><span>${nw?'<span class="pill p-new">New</span> ':''}${pill(st)}</span></div><div><b>${esc(it.what)}</b><div class="meta">${esc(whenIt(it))}</div>${it.note?`<p style="margin:6px 0 0">${esc(it.note)}</p>`:''}</div><div class="row">${st==='pending'?`<button class="btn pri" type="button" data-ok="${esc(id)}">Approve</button><button class="btn" type="button" data-no="${esc(id)}">Decline</button>`:`${smsA(st==='declined'?noText(it):yesText(it),'Text '+esc(it.who||'them'))}<button class="btn ghost" type="button" data-copy="${esc(id)}">Copy text</button>${st==='confirmed'?resBtn(id,it,'pri')+`<a class="btn ghost" href="${gcal(it)}">Add to Google Calendar</a><button class="btn ghost" type="button" data-no="${esc(id)}">Cancel it</button>`:''}<button class="btn ghost" type="button" data-rm="${esc(id)}">Remove</button>`}</div></div>`}
 function renderOwner(){
  const list=sorted();
  const books=list.filter(([,v])=>v.kind==='book'||v.kind==='invite');
@@ -528,7 +589,7 @@ function renderOwner(){
  $('agenda').innerHTML=DAYS.map((d,i)=>`<div class="dayblk"><h3>${DOWL[d[2]]}, ${d[1]} ${d[0]}${d[3]?`<small>${d[3]}</small>`:''}</h3>`+SLOTS.map(([s])=>{const k=i+s,es=(per[k]||[]).filter(live),v=av(k);
   const val=es.length?es.map(([id,it])=>{const st=statusOf(id,it);const nm=it.kind==='book'||it.kind==='invite'||it.kind==='own'?it.what+(ksOf(it).length>1?' ('+rangeName(ksOf(it)).toLowerCase()+')':''):short(byId[it.act]||{name:'Plan'});
    if(it.kind==='own')return `<button type="button" class="ent ownev" data-editev="${esc(id)}">${esc(nm)}${it.time?` <small>${esc(it.time)}</small>`:''}${it.where?` <small>· ${esc(it.where)}</small>`:''}</button>`;
-   return `<span class="ent">${esc(nm)}${it.who?` <small>with ${esc(it.who)}</small>`:''} ${st==='pending'?`<span class="pill p-wait">${it.kind==='invite'?'Invited':'Waiting'}</span>`:''}${it.kind==='act'?`<button class="link" type="button" data-rm="${esc(id)}" style="padding:0 6px;min-height:0">Remove</button>`:''}</span>`}).join(''):v==='busy'?'<span class="busy">Busy</span>':`<button type="button" class="open addhere" data-addev="${k}">Open · add event</button>`;
+   return `<span class="ent">${esc(nm)}${it.who?` <small>with ${esc(it.who)}</small>`:''} ${st==='pending'?`<span class="pill p-wait">${it.kind==='invite'?'Invited':'Waiting'}</span>`:''}${it.kind==='act'?`<button class="link" type="button" data-rm="${esc(id)}" style="padding:0 6px;min-height:0">Remove</button>`:''}${(st==='confirmed'||it.kind==='act')&&needsRes(planVenues(it))?`<button class="link" type="button" data-res="${esc(id)}" style="padding:0 6px;min-height:0">Reserve</button>`:''}</span>`}).join(''):v==='busy'?'<span class="busy">Busy</span>':`<button type="button" class="open addhere" data-addev="${k}">Open · add event</button>`;
   return `<div class="slotrow"><span class="sn">${SHORT[s]}</span><span class="sv">${val}</span>${editing?`<button type="button" class="sw" role="switch" data-k="${k}" aria-checked="${v==='free'}" aria-label="${label(i)} ${SHORT[s]} free"></button>`:'<span></span>'}</div>`}).join('')+`</div>`).join('');
  /* ideas */
  const tk=takenMap();
@@ -593,6 +654,8 @@ document.addEventListener('click',async e=>{
  if(b.id==='addev'){evForm(null,null);return}
  if(d.addev){evForm(null,d.addev);return}
  if(d.editev){evForm(d.editev);return}
+ if(d.res){openRes(d.res);return}
+ if(d.resi){openResIdea(d.resi);return}
  if(d.delev){const id=d.delev,old=items[id];if(!old)return;hist.push(()=>putItem(id,old));closeSheet();putItem(id,null);toast('Event deleted');return}
  if(b.id==='undo'){const f=hist.pop();f?f():toast('Nothing to undo');return}
  if(b.id==='pv-go'){owner=false;render();window.scrollTo(0,0);return}
