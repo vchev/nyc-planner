@@ -197,7 +197,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 </section>
 <section id="t-cal" role="tabpanel" hidden>
 <h1>Your week</h1>
-<div class="row" style="margin-top:14px"><button class="btn pri" id="addev" type="button">Add event</button><button class="btn ghost" id="edit" type="button" aria-pressed="false">Edit availability</button><button class="btn ghost" id="undo" type="button" hidden>Undo</button></div>
+<div class="row" style="margin-top:14px"><button class="btn pri" id="addev" type="button">Add event</button><button class="btn ghost" id="ics" type="button">Add all to my calendar</button><button class="btn ghost" id="edit" type="button" aria-pressed="false">Edit availability</button><button class="btn ghost" id="undo" type="button" hidden>Undo</button></div>
 <div id="agenda"></div>
 </section>
 <section id="t-ideas" role="tabpanel" hidden>
@@ -596,6 +596,23 @@ function renderOwner(){
  const grp=[['Your picks',MINE],...GROUPS.map(([g,n])=>[n,NEW.filter(a=>a.grp===g)]),['Markets and free',HOL],['Your finds',ALL.filter(a=>a.cus)]];
  $('ideagroups').innerHTML=grp.filter(g=>g[1].length).map(([n,arr])=>`<h2>${n}</h2><div class="igrid">${arr.map(a=>`<button type="button" class="pcard" data-info="${a.id}"><div class="art k-${kind(a)}">${ICON[kind(a)]}${tk[a.id]?'<span class="badge">Booked</span>':''}</div><span><b>${esc(short(a))}</b><small>${esc(area(a))}</small>${tk[a.id]?`<small class="taken">${esc(whenIt(tk[a.id]))}</small>`:''}</span></button>`).join('')}</div>`).join('');
 }
+function icsEsc(t){return String(t||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n')}
+function icsFold(l){const out=[];while(l.length>74){out.push(l.slice(0,74));l=' '+l.slice(74)}out.push(l);return out.join('\r\n')}
+/* Dec 26 to Jan 4 is all Eastern Standard Time (UTC-5), so local times convert by adding 5 hours. */
+function icsTime(i,hhmmss){const [y,m,d]=isoDay(i).split('-').map(Number);const dt=new Date(Date.UTC(y,m-1,d,+hhmmss.slice(0,2)+5,+hhmmss.slice(2,4)));return dt.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z'}
+function buildIcs(){const now=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+ const list=sorted().filter(([id,it])=>{const st=statusOf(id,it);return st==='plan'||st==='confirmed'});
+ const ev=list.map(([id,it])=>{const ks=ksOf(it),i=+ks[0][0],h0=HRS[ks[0].slice(1)][0],h1=HRS[ks[ks.length-1].slice(1)][1];
+  const a=it.kind==='act'?byId[it.act]:null;
+  const title=it.kind==='act'?short(a||{name:'Plan'}):it.kind==='invite'?it.what+(it.who?' ('+it.who+"'s invite)":''):it.what+(it.who?' with '+it.who:'');
+  const where=it.where||(a?area(a):'')||actsOf(it).map(x=>byId[x]&&area(byId[x])).filter(Boolean).join(' / ');
+  const desc=[it.time?'Time: '+it.time:'',`Planner block: ${rangeName(ks)} (approximate times)`,it.note||'',it.email&&it.kind!=='own'?'Contact: '+it.email:''].filter(Boolean).join('\n');
+  return ['BEGIN:VEVENT','UID:'+id+'@nyc-planner','DTSTAMP:'+now,'DTSTART:'+icsTime(i,h0),'DTEND:'+icsTime(i,h1),'SUMMARY:'+icsEsc(title),where?'LOCATION:'+icsEsc(where):'','DESCRIPTION:'+icsEsc(desc),'END:VEVENT'].filter(Boolean).map(icsFold).join('\r\n')});
+ return {n:ev.length,text:['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//NYC planner//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:NYC holiday week',...ev,'END:VCALENDAR'].join('\r\n')+'\r\n'}}
+function downloadIcs(){const {n,text}=buildIcs();if(!n){toast('Nothing confirmed yet. Approve a plan or add an event first.');return}
+ const url=URL.createObjectURL(new Blob([text],{type:'text/calendar;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='nyc-holiday-week.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ const pend=sorted().filter(([id,it])=>statusOf(id,it)==='pending').length;
+ toast(`Downloaded ${n} event${n>1?'s':''}. Open the file to add them to your calendar.${pend?` ${pend} request${pend>1?'s':''} still waiting for your answer ${pend>1?'are':'is'} not included.`:''}`)}
 function evForm(id,k0){const it=id?items[id]:null,ks=it?ksOf(it):k0?[k0]:[];const day=ks.length?+ks[0][0]:'',a=ks.length?SLOTS.findIndex(([s])=>s===ks[0].slice(1)):'',b=ks.length?SLOTS.findIndex(([s])=>s===ks[ks.length-1].slice(1)):'';
  const opt=(arr,sel)=>arr.map(([v,t])=>`<option value="${v}"${String(v)===String(sel)?' selected':''}>${t}</option>`).join('');
  openSheet(`<h2 id="sh-t">${it?'Edit event':'Add your own event'}</h2><p class="note">It shows on your calendar, and those times become busy for friends.</p><form id="evform" class="list" data-id="${esc(id||'')}">
@@ -652,6 +669,7 @@ document.addEventListener('click',async e=>{
  if(d.delidea){const id=d.delidea;CUS=CUS.filter(x=>x.id!==id);rebuild();closeSheet();render();adm({action:'idea_del',id:id.slice(2)});return}
  if(b.id==='edit'){editing=!editing;render();return}
  if(b.id==='addev'){evForm(null,null);return}
+ if(b.id==='ics'){downloadIcs();return}
  if(d.addev){evForm(null,d.addev);return}
  if(d.editev){evForm(d.editev);return}
  if(d.res){openRes(d.res);return}
